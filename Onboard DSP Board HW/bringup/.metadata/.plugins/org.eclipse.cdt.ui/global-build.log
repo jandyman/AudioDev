@@ -1,0 +1,17 @@
+18:46:37 **** Incremental Build of configuration Default for project adc_capture ****
+make all 
+arm-none-eabi-g++ -mcpu=cortex-m7 -mthumb -mfpu=fpv5-d16 -mfloat-abi=hard -Og -g3 -Wall -Wextra -Wshadow -Wundef -DSTM32H725xx -DHSE_VALUE=24000000 -Isrc -Icmsis/core -Icmsis/device -ffreestanding -nostdlib -nostartfiles -fno-common -fdata-sections -ffunction-sections -std=c++17 -fno-exceptions -fno-rtti -fno-use-cxa-atexit -fno-threadsafe-statics -Wno-register -MMD -MP -c src/main.cpp -o build/src/main.o
+arm-none-eabi-g++    build/src/startup.o  build/src/audio_clock.o  build/src/i2c1.o  build/src/main.o  build/src/sai4b.o -mcpu=cortex-m7 -mthumb -mfpu=fpv5-d16 -mfloat-abi=hard -nostdlib -nostartfiles -T linker/stm32h725_flash.ld -Wl,--gc-sections -Wl,-Map=build/adc_capture.map -Wl,--print-memory-usage -lgcc -o build/adc_capture.elf
+Memory region         Used Size  Region Size  %age Used
+           FLASH:        4264 B         1 MB      0.41%
+         DTCMRAM:        4184 B       128 KB      3.19%
+arm-none-eabi-objcopy -O binary build/adc_capture.elf build/adc_capture.bin
+arm-none-eabi-objcopy -O ihex build/adc_capture.elf build/adc_capture.hex
+arm-none-eabi-size build/adc_capture.elf
+   text	   data	    bss	    dec	    hex	filename
+   4260	      4	   4180	   8444	   20fc	build/adc_capture.elf
+18:46:42 **** Incremental Build of configuration Default for project adc_capture ****
+make all 
+arm-none-eabi-size build/adc_capture.elf
+   text	   data	    bss	    dec	    hex	filename
+   4260	      4	   4180	   8444	   20fc	build/adc_capture.elf

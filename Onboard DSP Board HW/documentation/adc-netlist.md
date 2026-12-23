@@ -658,17 +658,8 @@ The 7-bit address is set by the **ADDR0 (pin 16)** and **ADDR1 (pin 15)** strap 
 only the settings whose value is *chosen by a hardware decision in this
 document*, so that changing one and not the other is visible.
 
-- **Input impedance:** `CHx_IMP` = **20 kΩ (10)** — must match the §2 corner
-  calculation. The 2.5 kΩ default moves the corner to ~13.5 Hz.
-- **Coupling-cap charge:** raise `INCAP_QCHG` (P0_R5_D[5:4]) for the 4.7 µF
-  blocking caps (the default window assumes ≤ 1 µF).
-- **Input source / coupling:** `CHx_INSRC = 01` (single-ended), `CHx_DC = 0`
-  (AC-coupled) — these are what make the §1 "single-ended AC-coupled" topology,
-  including the INxM matching-cap requirement, correct. ⚠ Both invert under the
-  §2.1 proposal, together with the impedance setting and `INCAP_QCHG`; the table
-  in §2.1 is the single place those changes are listed.
-- **MICBIAS:** `MBIAS_VAL = 001` → 3.014 V, the value assumed by §1, §7 and the
-  buffer supply budget. Requires `ADC_FSCALE = 00`.
+- **Input source / coupling / impedance** (§2.1, the spin-1 topology): `CHx_INSRC = 00` (differential), `CHx_DC = 1` (DC-coupled), `CHx_IMP = 01` (10 kΩ — 2.5 kΩ is not supported for DC-coupled inputs). `INCAP_QCHG` does not apply: there are no coupling capacitors. If open check 1 fails and the grounded-cold-pin fallback is applied, the input source is what changes.
+- **MICBIAS:** not used; the bias pins are unconnected and `MICBIAS_PDZ` stays 0 (§1).
 - **Full scale / VREF:** `ADC_FSCALE = 00` → VREF 2.75 V → 1 Vrms single-ended
   full scale; needs AVDD ≥ 3.0 V, met by `3V3_A`. If VREF's cap is ever raised
   above 1 µF, `VREF_QCHG` must follow (§4 pin 3).
@@ -676,8 +667,9 @@ document*, so that changing one and not the other is visible.
 
 ### Defaults that must be defeated ⚠
 
-The ADC5140 is a far-field voice capture part. Three of its automatic features
-default **on** and are wrong for this application — none of them announces
+The ADC5140 is a far-field voice capture part. Its high-pass filter defaults
+**on** and is wrong for this application; AGC and DRE default off (`CHx_DREEN = 0`)
+and must stay off. None of them announces
 itself, so a board that works will simply be missing the low-frequency content
 the design exists to capture:
 
@@ -702,19 +694,21 @@ directly. `HPF_SEL[1:0]` at `P0_R107` (SBAS892A §8.3.6.4, Table 16):
 
 > An earlier revision of this section gave the default as 12 Hz. That is the
 > 48 kHz figure read from the datasheet's table without scaling. The conclusion
-> is unchanged — 8 Hz still sits far above the 1.7 Hz corner §2 goes to trouble
-> to achieve — but the number was wrong.
+> is unchanged — on the DC-coupled input (§2.1) the analog chain has no
+> corner at all, so any 8 Hz filter removes content the design exists to
+> capture — but the number was wrong.
 
 **Setting `HPF_SEL = 00` is a true bypass, not an approximation.** It hands the
 filter to the programmable first-order IIR, whose *default* coefficients
 (`N0 = 0x7FFFFFFF`, `N1 = 0`, `D1 = 0`) the datasheet states are flat at 0 dB —
 all-pass. No coefficient arithmetic is required to defeat the filter.
 
-**Specify a programmed corner at 0.5 Hz rather than a bypass.** Flat leaves the
-converter's own residual DC offset in the stream, where the low-frequency
-correction of `analog-front-end.md` §6.2 would amplify it. A 0.5 Hz corner sits
-below the analysis band and below the processor's own DC removal, while still
-bounding the offset before anything applies gain to it. Coefficients follow from
+**Specify a programmed corner at 0.5 Hz rather than a bypass for operation.**
+Flat leaves the converter's own residual DC offset, and on the DC-coupled input
+the preamp's offset too, in the stream. A 0.5 Hz corner sits below the analysis
+band and bounds that offset before the processor's own DC removal. Flat remains
+the bring-up setting, because the offset measurement of §2.1 open check 1 needs
+it (`adc-firmware-init.md` §3.2). Coefficients follow from
 the transfer function `H(z) = (N0 + N1·z⁻¹) / (2³¹ − D1·z⁻¹)` with a pole at
 `a = exp(−2π·fc/fs)`, giving `N0 = D1 = a·2³¹` and `N1 = −N0`:
 

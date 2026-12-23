@@ -43,6 +43,7 @@ written R-n, which looked like resistor designators.
 | AUD-22 | No operating-point or AC simulation of the reference generator and output network (either would have caught AUD-1 in one run) | No | Open | Run both |
 | AUD-23 | Crystal load: stray capacitance assumed ≈4.5 pF | No | Open | Settle against the routed layout |
 | AUD-24 | DRC missing-courtyard check is still ignored | No | Open | Enable, or record why not |
+| AUD-38 | `adc-netlist.md` outside §8 still describes the AC-coupled single-ended input as the design: §1 design inputs (coupling bullet, "all 8 identical single-ended AC-coupled"), §2 (20 kΩ "recommended", blocking-cap polarity), §10 BOM rows for blocking caps, clamp diodes and matching caps, §11 items 1, 2 and 8, and the closing schematic-entry note. §6, the pin table and §8 are current | No | Open — found 2026-12-21 while closing AUD-37 | Mark §2 as superseded background and bring §1, §10 and §11 to the §2.1 topology; do it with the bring-up register's PG-A5 item that rewrites §2.1 as adopted |
 
 ---
 
@@ -283,6 +284,7 @@ them at a stock model of the same body.
 | AUD-36 | Buck-boost feedback high-side resistor (1.1 MΩ) was a ±5 % part, pushing the digital rail's worst case to ≈3.66 V against a 3.6 V limit | 2026-11-17 | Changed to UNI-ROYAL 0402WGF1104TCE, ±1 % (LCSC C133039), no added cost; verified on the board, in the plugin's database and in the regenerated BOM. The bring-up register's 3.54 V worst case holds again |
 | AUD-32 | Serial-data pull-down: two documents said populated, the board has it do-not-populate | 2026-11-17 | Decided: footprint only on spin 1 — the converters' internal bus keeper holds the line. `adc-netlist.md` §5 and `pin-allocation.md` §6 changed to match the board |
 | AUD-28 | `pin-allocation.md` and `decoupling-checklist.md` out of date against the board | 2026-11-11 | `pin-allocation.md`: control pot 1 moved to PB0, status LED to PB10, radio UART rows added (PB13/PB14/PC10/PC11) and the "pins do not exist" note corrected, address straps as built, pull-up and strap values, reset-net and crystal-footprint items closed. `decoupling-checklist.md`: every status re-checked against the board with measured distances. The one disagreement that was not purely documentation became AUD-32 |
+| AUD-37 | `adc-firmware-init.md` specified the superseded AC-coupled single-ended input and omitted the analog-regulator select bit | 2026-12-21 | Revised to the spin-1 DC-coupled differential input and re-checked field by field against SBAS892A: differential, DC-coupled, 10 kΩ, no quick-charge, MICBIAS off with no ordering constraint; new §3.0 wakes each device with P0_R2 = 0x81 (`AREG_SELECT` + `SLEEP_ENZ`); `TX_FILL` Hi-Z called out as a reset-default hazard; expected `ASI_STS` value (0x38) added; HPF corrected to 8 Hz at 32 kHz with a flat bring-up setting and the 0.5 Hz operating setting of `adc-netlist.md` §8; AGC/DRE noted as off by default; bench section now leads with PG-A5. `adc-netlist.md` §8 register bullets corrected to match; the rest of that document is AUD-38 |
 
 ### Pass history
 

@@ -1,0 +1,8 @@
+18:46:42 **** Incremental Build of configuration Default for project adc_capture ****
+make all 
+arm-none-eabi-size build/adc_capture.elf
+   text	   data	    bss	    dec	    hex	filename
+   4260	      4	   4180	   8444	   20fc	build/adc_capture.elf
+
+18:46:43 Build Finished. 0 errors, 0 warnings. (took 150ms)
+

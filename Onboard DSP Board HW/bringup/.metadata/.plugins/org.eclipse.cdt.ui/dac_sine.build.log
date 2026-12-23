@@ -1,0 +1,8 @@
+17:21:09 **** Incremental Build of configuration Default for project dac_sine ****
+make all 
+arm-none-eabi-size build/dac_sine.elf
+   text	   data	    bss	    dec	    hex	filename
+   1908	      4	   4140	   6052	   17a4	build/dac_sine.elf
+
+17:21:09 Build Finished. 0 errors, 0 warnings. (took 131ms)
+

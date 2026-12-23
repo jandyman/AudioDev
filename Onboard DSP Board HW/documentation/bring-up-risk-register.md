@@ -24,6 +24,16 @@ the per-section docs and their ⚠ checklists, which are inputs to this register
 
 ## 1. The gating chain
 
+**Spin 1 status, 2026-12-22:** G2 passed (SWD connects; `bringup/h725_blinky`). G3 passed
+for the audio clock — crystal → PLL3 → 24.576 MHz, including the odd ÷25 — and G5 passed:
+`bringup/dac_sine` plays a 1 kHz tone measured at a 1.000 ms period, which only the
+intended dividers produce.
+G4 passed: `bringup/adc_capture` step 1 — both codecs acknowledge at 0x4D and 0x4E and
+nothing else does, reset values read back correctly, and register writes read back.
+SAI4_B clocks the codec bus: `bringup/adc_capture` step 2 — 8.192 MHz bit clock and
+32 kHz frame sync on the scope, and both codecs report `ASI_STS` = 0x38 (32 kHz, 256×)
+before any channel is powered. Capture data (G6) not yet attempted.
+
 A risk behind a closed gate is **unevaluated**, which is not the same as **passed**.
 Audio performance in particular cannot be measured until the capture path delivers
 samples, so those risks stay open through most of bring-up.
@@ -393,48 +403,10 @@ ordering, so this only matters to a human reading the sheet. The capacitors do n
 C0G; at 6.8 pF nothing else is really manufacturable, but stating it guards against a
 substitution.
 
-### BU-C2 — PLL chain doesn't produce the intended audio clock
-*Gate: G2. Low — firmware configuration with a graceful fallback.*
-
-**Pending**
-
-- [ ] Confirm `RCC_PLL3DIVR` DIVP3 accepts odd division factors, at firmware bring-up.
-      The "odd division factors are not allowed" note is documented on the system-clock
-      P divider (PLL1) and does not appear to apply to PLL2/PLL3, but that is unconfirmed.
-
-**Analysis**
-
-The intended chain is exact: 24.000 MHz, M=5, N=128, **P=25** → PLL3_P = 24.576 MHz, from
-which ÷3 gives the 8.192 MHz codec bit clock and ÷12 the 2.048 MHz DAC bit clock, both
-exactly 256× and 64× a 32 kHz sample rate.
-
-P=25 is odd because 24.576/24.000 = 128/125 and 125 is 5³; the PLL's input-frequency and
-VCO limits force those factors into P. There is no even-P solution that lands on 24.576 MHz
-exactly.
-
-**But exactness is not required on this board, and that is the whole reason this is a
-minor item.** Every input and output is analog — no external device ever has to agree
-about the sample rate. The codec's programmable range is 7.35–768 kHz, the DAC derives its
-rate from the bit clock, and 32 kHz was itself chosen for DSP cost and bass bandwidth
-rather than because it is a standard. So if DIVP3 rejects odd values, the fallback is
-simply a nearby rate:
-
-```
-M=5, N=133, P=26 → VCO 638.4 MHz → PLL3_P = 24.554 MHz → fs = 31.971 kHz
-```
-
-0.09 % from nominal, VCO in range, ÷3 and ÷12 structure unchanged. The consequence is one
-constant in the firmware.
-
-*Correction, recorded because the mistake is easy to repeat:* this entry previously
-claimed the remedy would be a different crystal frequency, and rated it as a pre-fab
-blocker. That imported a "the audio clock must be exact" constraint from designs with
-digital interfaces, which this board does not have. Nothing here is a board risk.
-
 ## 5. Capture — digital
 
 ### BU-A1 — Codecs don't enumerate on the control bus
-*Gate: G2. Board items closed; three entry and firmware items remain.*
+*Gate: G2. Board items closed; two schematic-entry items remain. Passed on the bench 2026-12-22.*
 
 **Pending**
 
@@ -443,12 +415,6 @@ digital interfaces, which this board does not have. Nothing here is a board risk
       at 1 kΩ. Annotate, value, then *Update PCB from Schematic*.
 - [ ] Also propagate the I²C pull-up values: the schematic reads 4.7 kΩ, the board still
       reads the placeholder. One *Update PCB from Schematic* covers both.
-- [ ] **Firmware must set the analog-regulator select bit.** SBAS892A: the internal 1.8 V
-      analog regulator is used *"when AVDD is 3.3 V"*, but the bit that selects it (page 0,
-      register 2, bit 7) **resets to the external-supply setting**. This board has no
-      external 1.8 V supply and does not short that pin to the analog rail, so leaving the
-      default means the analog section has no regulator behind it. Set it while exiting
-      sleep mode, per the datasheet's own sequence.
 
 **Analysis**
 
@@ -510,8 +476,9 @@ high frequency, so this is accepted rather than fixed.
 - [ ] Verify SAI4_B master-**receiver** TDM configuration against RM0468, plus BDMA
       request routing for the D3 domain, buffers in SRAM4, and D-cache coherency for that
       region. This is the substantive work in the entry.
-- [ ] Spot-check the six audio-pin alternate-function numbers against DS13311 at firmware
-      bring-up. Low: they come from two independent machine-derived sources that agree,
+- [ ] Spot-check the codec serial-data input's alternate function (PA0, AF10) against
+      DS13311 — the only audio pin not yet proven on the bench. The DAC-bus pins and the codec
+      bit clock and frame sync were proven on 2026-12-22. Low: they come from two independent machine-derived sources that agree,
       and a wrong AF produces no signal at all on a bus that now has test points on it.
 
 **Analysis**
@@ -909,33 +876,6 @@ running and correct for at least 16 word-clock periods before the PLL will start
 0.5 ms at 32 kHz. Starting the transmitter and immediately expecting audio does not work,
 and the failure looks like silence from a part that is otherwise alive. Un-mute belongs
 after that window, not before it.
-
-### BU-DA2 — Playback clock outside the rate-detection window
-*Gate: G3*
-
-**Pending**
-
-- [ ] Nothing. Retained because the reasoning is worth keeping; delete at the next pass if
-      the bench agrees.
-
-**Analysis**
-
-**The planned combination is listed explicitly.** SLAS859C Table 11 gives the bit-clock
-rates that let the internal PLL generate a master clock, and **32 kHz at 64 × fs =
-2.048 MHz is a row in that table** — exactly what the clock tree produces. Table 2
-independently constrains the bit-clock rate to 64, 48 or 32 × fs; the board uses 64.
-
-**This entry's stated dependency on BU-C2 was wrong and is removed.** The PLL locks to
-whatever bit clock it is given; Table 11 constrains the *ratio*, not the absolute
-frequency. If BU-C2 lands on 31.971 kHz instead of 32.000 kHz, the ratio is still 64 and
-the part still locks.
-
-**And the failure mode is self-announcing and self-clearing.** SLAS859C: if the word-clock
-to system-clock relationship moves by more than ±5 system-clock periods, or the word-clock
-to bit-clock relationship is invalid for more than 4 word-clock periods, the device
-reinitialises within one sample period and holds the outputs at bipolar zero until it
-resynchronises. A clocking glitch therefore presents as a brief mute followed by recovery,
-not as a latch-up needing a power cycle.
 
 ### BU-DA3 — Charge pump and mute
 *Gate: G1/G3*

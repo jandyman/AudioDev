@@ -1,0 +1,16 @@
+17:21:09 **** Build of configuration Default for project h725_blinky ****
+make all 
+arm-none-eabi-gcc -mcpu=cortex-m7 -mthumb -mfpu=fpv5-d16 -mfloat-abi=hard -Og -g3 -Wall -Wextra -Wshadow -Wundef -DSTM32H725xx -DHSE_VALUE=24000000 -Isrc -Icmsis/core -Icmsis/device -ffreestanding -nostdlib -nostartfiles -fno-common -fdata-sections -ffunction-sections -std=gnu11 -MMD -MP -c src/startup.c -o build/src/startup.o
+arm-none-eabi-g++ -mcpu=cortex-m7 -mthumb -mfpu=fpv5-d16 -mfloat-abi=hard -Og -g3 -Wall -Wextra -Wshadow -Wundef -DSTM32H725xx -DHSE_VALUE=24000000 -Isrc -Icmsis/core -Icmsis/device -ffreestanding -nostdlib -nostartfiles -fno-common -fdata-sections -ffunction-sections -std=c++17 -fno-exceptions -fno-rtti -fno-use-cxa-atexit -fno-threadsafe-statics -Wno-register -MMD -MP -c src/main.cpp -o build/src/main.o
+arm-none-eabi-g++    build/src/startup.o  build/src/main.o -mcpu=cortex-m7 -mthumb -mfpu=fpv5-d16 -mfloat-abi=hard -nostdlib -nostartfiles -T linker/stm32h725_flash.ld -Wl,--gc-sections -Wl,-Map=build/h725_blinky.map -Wl,--print-memory-usage -lgcc -o build/h725_blinky.elf
+Memory region         Used Size  Region Size  %age Used
+           FLASH:        1324 B         1 MB      0.13%
+         DTCMRAM:        4120 B       128 KB      3.14%
+arm-none-eabi-objcopy -O binary build/h725_blinky.elf build/h725_blinky.bin
+arm-none-eabi-objcopy -O ihex build/h725_blinky.elf build/h725_blinky.hex
+arm-none-eabi-size build/h725_blinky.elf
+   text	   data	    bss	    dec	    hex	filename
+   1324	      0	   4120	   5444	   1544	build/h725_blinky.elf
+
+17:21:10 Build Finished. 0 errors, 0 warnings. (took 500ms)
+

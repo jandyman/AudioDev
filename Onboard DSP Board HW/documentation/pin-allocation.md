@@ -137,8 +137,8 @@ Pin assignment is settled; these are confirmations and value picks to close at t
 1. ⚠ **Crystal load caps** — 6.8 pF suits the chosen 24 MHz / CL 8 pF part at ~4.5 pF stray; confirm C_stray against the final routing (6–10 pF covers 3–5 pF). At CL 8 pF, C_stray is a first-order term rather than a correction, so settle it against the routed layout, not before.
 2. ⚠ **Crystal drive level** — the 1612's max drive is 100 µW, well under a 3225's. Check it against the H725 HSE drive setting, and leave a series damping-resistor position (0 Ω default) at the oscillator.
 3. ~~Load the 1612 footprint into the project~~ **Superseded** — the crystal sits on KiCad's stock `Crystal:Crystal_SMD_WE_IQXC-26-4Pin_1.6x1.2mm` land pattern (pads 0.75 × 0.60 mm on 1.05 × 0.80 mm centres against NDK's 0.75 × 0.65 on 1.05 × 0.75), the drop-in alternative this item named. The project-local NDK footprint is unused.
-4. ⚠ **`DIVP3` odd value 25** — PLL1's DIVP is restricted to even values; PLL2/PLL3 are documented 1–128. The 24 MHz → 24.576 MHz chain in §1 depends on 25 being accepted. Verify in RM0468.
-5. ⚠ **DS13311 AF spot-check** for the six audio pins (machine-derived AFs above; two sources agree).
+4. ~~`DIVP3` odd value 25~~ **Resolved on spin 1 (2026-12-22)** — the DAC test tone (`bringup/dac_sine`) measures a 1.000 ms period; ÷24 or ÷26 would give 0.960 or 1.040 ms.
+5. ⚠ **DS13311 AF spot-check** for the codec serial-data input, PA0 AF10 (machine-derived; two sources agree) — the only audio pin not yet proven on the bench. The DAC-bus pins (AF5) and the codec bit clock and frame sync (AF8) were proven on 2026-12-22.
 6. ~~I2C pull-up values and ADDR strap values~~ **Resolved** — 4.7 kΩ pull-ups, 10 kΩ straps.
 7. ~~**LED series-resistor value**~~ **Resolved** — 1 kΩ; see `power-supply-netlist.md` for the LED part and the current-setting rationale.
 8. ~~**NRST label**~~ **Resolved** — verified from the netlist 2026-07-24: `NRST` = MCU pin 12 + the 100 nF cap + the debug header NRST pin, one net.
