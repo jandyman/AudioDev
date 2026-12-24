@@ -65,6 +65,18 @@ void sai4b_start() {
   b->CR1  |= SAI_xCR1_SAIEN;   // master: SCK and FS start here
 }
 
+// SAIEN clears at the end of the current frame. Clocks stop briefly, which
+// the codecs ride through (they re-detect the clocks when they reappear).
+void sai4b_restart() {
+  SAI_Block_TypeDef *b = SAI4_Block_B;
+  b->CR1 &= ~SAI_xCR1_SAIEN;
+  while (b->CR1 & SAI_xCR1_SAIEN) {
+  }
+  b->CR2  |= SAI_xCR2_FFLUSH;
+  b->CLRFR = 0xFFFFFFFF;
+  b->CR1  |= SAI_xCR1_SAIEN;
+}
+
 bool sai4b_read(uint32_t &word) {
   if ((SAI4_Block_B->SR & SAI_xSR_FLVL) == 0) {
     return false;

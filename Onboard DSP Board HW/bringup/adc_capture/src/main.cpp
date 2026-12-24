@@ -2,7 +2,11 @@
 //
 // The capture test, built up a step at a time (README.md has the plan):
 //   step 1 — talk to the two TLV320ADC5140s over I2C1      (passed 2026-12-22)
-//   step 2 — SAI4_B generates the TDM bit clock and frame sync
+//   step 2 — SAI4_B generates the TDM bit clock and frame sync (passed 2026-12-22)
+//   step 3 — configure both codecs, power up their channels, read their status
+//            (passed 2026-12-22)
+//   step 4 — capture codec A's four channels                 (passed 2026-12-23)
+//   step 5 — both codecs on the shared data line; capture all eight slots
 //
 // The core stays on the 64 MHz HSI. Step 1:
 //
@@ -27,8 +31,8 @@
 //      The codecs' outputs stay disabled, so nothing drives the data line yet;
 //      what arrives is meaningless and is thrown away.
 //   9. After 10 ms of clocks, read ASI_STS on both codecs. 0x38 means the codec
-//      detected 32 kHz at a 256× ratio. Informational at this step: the clock
-//      monitor may not report until the channels are powered (step 3).
+//      detected 32 kHz at a 256× ratio; both did on the first run, before any
+//      channel was powered.
 //  10. Drain the FIFO for one second and count words. 8 words per frame at
 //      32 kHz is 256,000 words a second. The words arrive on the crystal clock
 //      but the second is timed by SysTick on the HSI, so this compares the two
@@ -36,12 +40,33 @@
 //      accuracy, not that the rate is exact. The scope (and dac_sine's exact
 //      1 kHz) is the frequency check.
 //
-// Status LED (PB10): 1 Hz = every check passed; 5 Hz = something failed, and
-// g_i2c_test / g_sai_test say what.
+// Step 3 (codec.cpp has the register values):
+//
+//  11. Configure both codecs with every write read back: TDM 32-bit, Hi-Z fill,
+//      slots 0–3 (A) and 4–7 (B), differential DC-coupled inputs at 10 kΩ,
+//      0 dB gain, DRE/AGC off, high-pass flat. Then channel enables, output
+//      enables, power up. Both codecs drive the shared data line (step 5; in
+//      step 4 only codec A did).
+//  12. After 50 ms read DEV_STS0 (expect 0xF0: channels 1–4 powered),
+//      DEV_STS1 (expect 0xE0: active with channels on) and ASI_STS (0x38).
+//
+// Steps 4 and 5 (capture.cpp):
+//
+//  13. Restart SAI4_B so the slot count starts at slot 0, let the codecs settle
+//      100 ms, then store 2048 frames (64 ms) of all eight slots in g_capture
+//      and summarise each slot in g_capture_test: mean (offset), min, max and AC
+//      RMS in microvolts at the converter input.
+//  14. Repeat whenever g_capture_request is set to 1 from the debugger.
+//
+// Status LED (PB10): steady on while the test runs (about 1.5 s), then
+// 1 Hz = every check passed; 5 Hz = something failed, and
+// g_i2c_test / g_sai_test / g_codec_test say what.
 
 #include <stdint.h>
 
 #include "audio_clock.h"
+#include "capture.h"
+#include "codec.h"
 #include "i2c1.h"
 #include "sai4b.h"
 #include "stm32h725xx.h"
@@ -81,7 +106,7 @@ constexpr uint8_t sleep_cfg_wake = 0x81;  // AREG_SELECT | SLEEP_ENZ
 constexpr uint8_t asi_cfg0_test  = 0x31;  // TDM, 32-bit, TX_FILL = Hi-Z
 
 volatile uint32_t g_ms = 0;
-volatile uint32_t g_led_half_period_ms = 100;
+volatile uint32_t g_led_half_period_ms = 0;  // 0 = hold steady (test running)
 
 constexpr uint32_t pwr_supply_mask = PWR_CR3_SMPSLEVEL | PWR_CR3_SMPSEXTHP |
                                      PWR_CR3_SMPSEN | PWR_CR3_LDOEN | PWR_CR3_BYPASS;
@@ -132,6 +157,37 @@ struct sai_test {
 
 volatile sai_test g_sai_test = {};
 
+struct codec_status {
+  codec_config_result config;  // writes / mismatches / bad_reg / bad_read / errors
+  uint8_t dev_sts0;            // expect 0xF0
+  uint8_t dev_sts1;            // expect 0xE0
+  uint8_t asi_sts;             // expect 0x38
+  uint8_t pass;
+};
+
+struct codec_test {
+  codec_status a;              // 0x4E, slots 0–3, outputs on
+  codec_status b;              // 0x4D, slots 4–7, outputs on
+  uint32_t pass;
+};
+
+volatile codec_test g_codec_test = {};
+
+// Step 4/5 results. Set g_capture_request to 1 from Live Expressions to take
+// another capture after changing the setup; it clears when the capture is done.
+struct capture_test {
+  uint32_t count;           // captures taken
+  uint32_t frames;          // expect 4096
+  uint32_t overruns;        // expect 0
+  int32_t  mean_uv[8];      // per slot, referred to the converter input:
+  int32_t  min_uv[8];       //   0–3 = Pickup 1 pins 7, 6, 5, 4 (codec A)
+  int32_t  max_uv[8];       //   4–7 = Pickup 2 pins 7, 6, 5, 4 (codec B)
+  int32_t  rms_uv[8];       // AC only
+};
+
+volatile capture_test g_capture_test = {};
+volatile uint32_t g_capture_request = 0;
+
 uint32_t millis() {
   return g_ms;
 }
@@ -151,7 +207,7 @@ void delay_us(uint32_t us) {
 
 extern "C" void SysTick_Handler(void) {
   g_ms++;
-  if ((g_ms % g_led_half_period_ms) == 0) {
+  if (g_led_half_period_ms != 0 && (g_ms % g_led_half_period_ms) == 0) {
     GPIOB->ODR ^= (1UL << 10);
   }
 }
@@ -251,13 +307,51 @@ static void test_codec(volatile codec_result &c, uint8_t addr) {
            (c.write_read == asi_cfg0_test);
 }
 
+static void read_status(uint8_t addr, codec_status &c) {
+  uint8_t v = 0;
+  bool ok = true;
+  ok = ok && i2c1_read_reg(addr, codec_reg_dev_sts0, v) == i2c_result::ok;
+  c.dev_sts0 = v;
+  ok = ok && i2c1_read_reg(addr, codec_reg_dev_sts1, v) == i2c_result::ok;
+  c.dev_sts1 = v;
+  ok = ok && i2c1_read_reg(addr, codec_reg_asi_sts, v) == i2c_result::ok;
+  c.asi_sts = v;
+  c.pass = ok && c.config.errors == 0 && c.config.mismatches == 0 &&
+           c.dev_sts0 == 0xF0 && (c.dev_sts1 & 0xE0) == 0xE0 && c.asi_sts == 0x38;
+}
+
+// Copy into the volatile global field by field (volatile structs do not copy).
+static void publish(volatile codec_status &dst, const codec_status &src) {
+  dst.config.writes     = src.config.writes;
+  dst.config.mismatches = src.config.mismatches;
+  dst.config.bad_reg    = src.config.bad_reg;
+  dst.config.bad_read   = src.config.bad_read;
+  dst.config.errors     = src.config.errors;
+  dst.dev_sts0          = src.dev_sts0;
+  dst.dev_sts1          = src.dev_sts1;
+  dst.asi_sts           = src.asi_sts;
+  dst.pass              = src.pass;
+}
+
+static void publish_capture(const capture_result &r) {
+  g_capture_test.frames   = r.frames;
+  g_capture_test.overruns = r.overruns;
+  for (uint32_t ch = 0; ch < capture_channels; ch++) {
+    g_capture_test.mean_uv[ch] = r.ch[ch].mean_uv;
+    g_capture_test.min_uv[ch]  = r.ch[ch].min_uv;
+    g_capture_test.max_uv[ch]  = r.ch[ch].max_uv;
+    g_capture_test.rms_uv[ch]  = r.ch[ch].rms_uv;
+  }
+  g_capture_test.count++;
+}
+
 int main() {
   g_i2c_test.supply_ok = configure_supply();
   start_timebase();
 
   RCC->AHB4ENR |= RCC_AHB4ENR_GPIOAEN | RCC_AHB4ENR_GPIOBEN | RCC_AHB4ENR_GPIOCEN;
   (void)RCC->AHB4ENR;
-  output_pin(GPIOB, 10, false);         // status LED off
+  output_pin(GPIOB, 10, true);          // status LED on, steady, while the test runs
   output_pin(GPIOC, 9, false);          // DAC muted (XSMT), not used here
   output_pin(GPIOC, shdnz_pin, false);  // codecs held in shutdown
   delay_ms(shdnz_low_ms);
@@ -284,7 +378,8 @@ int main() {
   g_sai_test.hse_start_ms = hse_ms;
   g_sai_test.pll3_ok      = g_sai_test.hse_ok && pll3_start();
   if (!g_sai_test.pll3_ok) {
-    while (true) {             // LED stays at 5 Hz
+    g_led_half_period_ms = 100;
+    while (true) {
     }
   }
 
@@ -316,16 +411,33 @@ int main() {
     }
   }
   g_sai_test.words_per_s  = words;
-  g_sai_test.hsi_fast_ppm = (int32_t)(((int64_t)256000 - (int64_t)words) * 1000000 / 256000);
+  g_sai_test.hsi_fast_ppm = ((int32_t)256000 - (int32_t)words) * 125 / 32;  // ×1e6/256000
   g_sai_test.overruns     = overruns;
   g_sai_test.pass = (overruns == 0) && (words > 250880) && (words < 261120);  // ±2 %
 
-  g_led_half_period_ms = (i2c_pass && g_sai_test.pass) ? 500 : 100;
+  // Step 3.
+  codec_status a = {};
+  codec_status b = {};
+  a.config = codec_configure(addr_codec_a, 0, true);
+  b.config = codec_configure(addr_codec_b, 4, true);
+  delay_ms(50);
+  read_status(addr_codec_a, a);
+  read_status(addr_codec_b, b);
+  publish(g_codec_test.a, a);
+  publish(g_codec_test.b, b);
+  g_codec_test.pass = a.pass && b.pass;
 
-  // Keep the clocks running for the scope and keep the FIFO drained.
+  g_led_half_period_ms = (i2c_pass && g_sai_test.pass && g_codec_test.pass) ? 500 : 100;
+
+  // Steps 4–5. The clocks keep running between captures; the FIFO is drained.
+  publish_capture(capture_run());
   while (true) {
     if (sai4b_read(word)) {
       g_sai_test.words_total++;
+    }
+    if (g_capture_request) {
+      publish_capture(capture_run());
+      g_capture_request = 0;
     }
   }
 }

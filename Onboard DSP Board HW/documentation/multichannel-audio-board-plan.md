@@ -88,14 +88,16 @@ Layout done in-house (KiCad). Estimated 25–40 hours.
 
 1. Visual inspection + continuity on rails (before power)
 2. Power: bench supply on battery input first, then real cell; all rails at spec, current draw sane; charger behavior (full charge cycle with system off, CHRḠ LED, termination)
-3. J-Link SWD connect → blinky → RTT logging up → clock tree verified (MCO output to test point)
-4. I2C: read codec and DAC IDs/registers
-6. DAC output: known test signal out (proves TX clocking independently)
-7. Single ADC5140, capture path through ecosystem
-8. Dual codec TDM, all 8 channels; loopback ADC→DSP→DAC end-to-end
+3. J-Link SWD connect → blinky → RTT logging up → clock tree verified (MCO output to test point) — **done 2026-12-22** (RTT not yet used)
+4. I2C: read codec and DAC IDs/registers — **done 2026-12-22** (codecs; the DAC is strap-configured and not on the bus)
+6. DAC output: known test signal out (proves TX clocking independently) — **done 2026-12-22**
+7. Single ADC5140, capture path through ecosystem — **captured by polling 2026-12-23**; not yet through the ecosystem
+8. Dual codec TDM, all 8 channels; loopback ADC→DSP→DAC end-to-end — **all 8 channels captured 2026-12-23**; loopback not yet written
 9. Battery life sanity measurement
 
 Log every anomaly for the spin-2 list even if worked around.
+
+Status and evidence per gate: `bring-up-risk-register.md` §1. Test firmware: `../bringup/`.
 
 ## Phase 6 — Spin 2
 

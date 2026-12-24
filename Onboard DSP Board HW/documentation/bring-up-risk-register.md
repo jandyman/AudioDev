@@ -24,15 +24,27 @@ the per-section docs and their ⚠ checklists, which are inputs to this register
 
 ## 1. The gating chain
 
-**Spin 1 status, 2026-12-22:** G2 passed (SWD connects; `bringup/h725_blinky`). G3 passed
-for the audio clock — crystal → PLL3 → 24.576 MHz, including the odd ÷25 — and G5 passed:
-`bringup/dac_sine` plays a 1 kHz tone measured at a 1.000 ms period, which only the
-intended dividers produce.
-G4 passed: `bringup/adc_capture` step 1 — both codecs acknowledge at 0x4D and 0x4E and
-nothing else does, reset values read back correctly, and register writes read back.
-SAI4_B clocks the codec bus: `bringup/adc_capture` step 2 — 8.192 MHz bit clock and
-32 kHz frame sync on the scope, and both codecs report `ASI_STS` = 0x38 (32 kHz, 256×)
-before any channel is powered. Capture data (G6) not yet attempted.
+**Spin 1 status, 2026-12-23 — bring-up of the signal path is complete.** Test firmware
+lives in `../bringup/` (one project per stage; its `README.md` lists them).
+
+| Gate | Status | Evidence |
+|---|---|---|
+| G0 board sound | Passed after one rework | Reference buffer misplaced and reworked on one board (FA-F6) |
+| G1 rails | Passed | Everything downstream runs; analog rail and bias reference checked (reference correct after the FA-F6 rework) |
+| G2 MCU debuggable | Passed | SWD connects (`h725_blinky`); SMPS-direct supply set and confirmed |
+| G3 clock tree | Passed | Crystal → PLL3 → 24.576 MHz exact, odd ÷25 accepted (1.000 ms tone period) |
+| G4 control bus | Passed | Both codecs answer at 0x4D/0x4E only; reads and writes verified (`adc_capture` step 1) |
+| G5 playback | Passed | `dac_sine`: 1 kHz tone at the output |
+| G6 capture | Passed, by polling | SAI4_B 8.192 MHz / 32 kHz; both codecs configured, `ASI_STS` 0x38; all eight slots captured, correct slot mapping (steps 2–5) |
+| G7 audio performance | Started | Channel 1: −270 µV offset, 14 µV RMS at 0 dB; ≈1 Vpp sine on one hot pin clean, no clipping (PG-A5) |
+| G8 radio | Not started | Deferred |
+
+**Open after this pass:** the charger has not been exercised on this board (BU-P3; the
+same circuit worked on the string-preamp test board, and cells can be charged off-board
+meanwhile). Continuous capture by BDMA, and the capture-to-DAC loopback, are firmware
+still to write. PG-A5's check at operating gain (9–12 dB) remains. FA-F6's position-file
+fix and AUD-38's document clean-up are for spin 2 and paperwork respectively. A cell of
+the 803040 size (≈1000 mAh) is on order; check its plug polarity against pin 1 positive.
 
 A risk behind a closed gate is **unevaluated**, which is not the same as **passed**.
 Audio performance in particular cannot be measured until the capture path delivers
@@ -654,6 +666,12 @@ BU-A2 and BU-A3, it cannot cost a spin.
       channel, at 10 kΩ input impedance: offset and clip level with no signal, then THD
       with signal on the hot pin at nominal and attack levels. If it fails, the fallback
       rework in `adc-netlist.md` §2.1 (cold pins to ground, reference ≈0.7 V).
+      *Offset half started 2026-12-23* (`bringup/adc_capture` step 4): codec A channel 1,
+      hot pin tied to the reference at the connector, 0 dB — −270 µV offset, 14 µV RMS.
+      Same channel with ≈1 Vpp 1 kHz on the hot pin alone (attack level, 0 dB): clean sine,
+      crest factor 1.41, no clipping or compression; generator is a basic DDS, so a precise
+      THD figure was not attempted. Codec B captured cleanly too (step 5). Remaining: the
+      same check at operating gain.
 - [ ] **Rewrite `adc-netlist.md` §2.1 as adopted rather than proposed.** The topology is
       committed: the main board generates the bias, buffers it, and routes it to both
       converters and — through the pickup connectors — to the preamp boards, which
@@ -1088,6 +1106,28 @@ Buck-boost and both codecs are now verified against their TI drawings and correc
       with no package suffix.
 - [ ] Exclude hand-fitted parts (pots, connectors, headers) consistently from both files.
 - [ ] Keep simulation-only parts out of the export.
+
+### FA-F6 — Reference buffer misplaced on the spin-1 board (found 2026-12-22)
+*Gate: G0. Reworked on the affected board; one item for spin 2.*
+
+**Pending**
+
+- [ ] **Find out what JLCPCB's "placement corrected" flag on this part means.** Their site
+      shows it as corrected; that is either a correction they made after submission (so
+      the 3D-view check missed something) or simply a log of the corrections made in their
+      preview before submitting. Check the order history.
+- [ ] **Fix this part's centre and rotation in the position file before spin 2** either
+      way, so the placement needs no correction at order time.
+
+**Analysis**
+
+The board's only assembly defect so far, against otherwise good assembly quality: the
+reference buffer amplifier sat visibly off-centre on its pads with leads bent on one
+board. Removed, leads straightened, resoldered; its output is now correct. The other
+assembled board's buffer was inspected and looks fine, so the defect itself was isolated
+— but it landed on the one part whose placement needed correcting at order time, and
+this part's placement data has gone wrong before (its rotation, audit risk list AUD-13).
+Getting the data right removes the correction step altogether.
 
 ---
 
