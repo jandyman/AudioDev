@@ -1,6 +1,6 @@
 # Main Board — Risk Register
 
-**Status:** Working punch list. Last reviewed 2026-09-24.
+**Status:** Working punch list. Last reviewed 2026-12-23 (spin-1 bring-up).
 **Scope:** the main DSP board through first working audio. Parts are named by function,
 never by reference designator.
 
