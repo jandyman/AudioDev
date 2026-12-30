@@ -104,18 +104,9 @@ A service has up to three layers:
 A pot and a message from a phone end at the same place: set parameter *n* to *x*. The
 DSP cannot tell which one it came from.
 
-The message set and framing get their own document. Already decided:
-
-- One protocol with fixed IDs over both RTT and radio; raw memory access stays RTT-only
-  (2026-12-27).
-- A UUID identifies the interface (message set and parameter list), as in the Daisy EQ
-  app. The app checks it on connecting and refuses a mismatch. For now any change to the
-  interface gets a new UUID and simply obsoletes the old one: no compatibility between
-  versions. A self-describing registry comes later (2026-12-29).
-- First use (2026-12-29): set a gain per string; report output level per string and the
-  pot values. The first app is on the Mac, then iPad.
-
-The existing RTT parser waits for the rest of a message, up to 2 s, which breaks rule 4. It
+The messages and framing are in `control_protocol.md`: one protocol over both RTT and
+radio, with raw memory access staying RTT-only. Next to add (decided 2026-12-29): setting a
+gain per string. The existing RTT parser waits for the rest of a message, up to 2 s, which breaks rule 4. It
 needs to become a state machine before it is shared.
 
 ## Open items

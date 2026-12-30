@@ -5,7 +5,8 @@
 // the first program built on Python_STM32/docs/firmware_execution_architecture.md:
 //
 //   Audio interrupt  — on_audio_block(): mix eight inputs to one output
-//   Background loop  — pots, gains, meters, LED; never waits
+//   Byte mover       — the Bluetooth module's UART
+//   Background loop  — pots, gains, meters, app link, LED; never waits
 //   Between them     — two mailboxes, exchanged only at block boundaries
 //
 // The core stays on the 64 MHz HSI, as in the other bring-up programs.
@@ -18,11 +19,13 @@
 #include "codec.h"
 #include "controls.h"
 #include "i2c1.h"
+#include "link.h"
 #include "mailbox.h"
 #include "pickup_mix.h"
 #include "sai4b.h"
 #include "stm32h725xx.h"
 #include "timebase.h"
+#include "uart3.h"
 
 // ---- For inspection over SWD (Live Expressions) -------------------------------
 
@@ -229,6 +232,27 @@ void update_controls() {
   g_status.battery_sense = analog_in_read(analog_battery);
 }
 
+constexpr float battery_mv_full = 6600.0f;  // 1:1 divider, 3.3 V reference
+
+// 0–1 to 0–65535.
+uint16_t to_u16(float x) {
+  return x >= 1.0f ? 65535 : (uint16_t)(x * 65535.0f + 0.5f);
+}
+
+void send_report(const mix_levels &levels) {
+  report r = {};
+  r.blend     = to_u16(g_status.blend);
+  r.tone      = to_u16(pot_travel(g_status.pot_2));
+  r.cutoff_hz = (uint16_t)(g_status.cutoff_hz + 0.5f);
+  for (uint32_t ch = 0; ch < mix_inputs; ch++) {
+    r.level[ch] = to_u16(levels.in_peak[ch]);
+  }
+  r.output     = to_u16(levels.out_peak);
+  r.clipped    = levels.clipped > 65535 ? 65535 : (uint16_t)levels.clipped;
+  r.battery_mv = (uint16_t)(g_status.battery_sense * battery_mv_full);
+  link_send_report(r);
+}
+
 // Returns true if anything clipped since the last report.
 bool update_meters() {
   mix_levels levels;
@@ -240,6 +264,9 @@ bool update_meters() {
   }
   g_status.out_peak = levels.out_peak;
   g_status.clipped  = g_status.clipped + levels.clipped;
+  if (link_reporting()) {
+    send_report(levels);
+  }
   return levels.clipped != 0;
 }
 
@@ -247,6 +274,7 @@ bool update_meters() {
 
 int main() {
   start_up();
+  uart3_start();
   audio_start(on_audio_block);
   g_status.at = stage::running;
 
@@ -261,6 +289,7 @@ int main() {
 
   while (true) {
     analog_in_poll();
+    link_poll();
     if (control_timer.expired()) {
       update_controls();
     }

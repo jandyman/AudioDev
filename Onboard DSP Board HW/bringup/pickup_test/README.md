@@ -5,11 +5,9 @@ computer attached. It is also the first program built on
 `Python_STM32/docs/firmware_execution_architecture.md`, and the first to use continuous
 capture and playback by DMA and to read the control pots.
 
-**Status:** capture, playback, pots and battery sense passed on hardware 2026-12-29, and
-in a bass with both pickups 2026-12-30: everything works and it is quiet (no Bluetooth
-traffic yet). **The blend and tone controls were added after that and have not been run on
-hardware.** They pass `tools/host_check.cpp`, and the compiled program matches the
-calculated output in an ARM emulator.
+**Status:** everything except the app link passed in a bass 2026-12-30: capture, playback,
+pots, battery sense, blend and tone. **The Bluetooth app link was added after that and has
+not been run on hardware.** It passes `tools/host_check.cpp` and works in an ARM emulator.
 
 ## Controls
 
@@ -77,6 +75,29 @@ To hear one input alone, turn the blend to its pickup and set the other entries 
 | `clipped` | Samples clipped since start |
 | `battery_sense` | Sense voltage as a fraction of the analog rail (see AUD-27 before trusting it at low battery) |
 
+## App link
+
+Over Bluetooth, about 15 times a second while an app asks for it: pot positions, cutoff,
+the level of all eight strings, output level, clipping and battery. The messages are in
+`Python_STM32/docs/control_protocol.md`.
+
+**Trying it with nRF Connect, before there is an app:**
+
+1. Connect to `E104-BT5032A`, open service `FFF0` and subscribe to `FFF1`.
+2. Write these bytes to `FFF2` (as a byte array, not text): `000401D1F100`.
+   `FFF1` should answer once with the interface's identity,
+   `0014814C79F503420A479D84FA46E208599572D46B00`.
+3. Write `0006025802A80500`. Reports should stream for 10 minutes. The values keep changing;
+   nRF Connect cannot decode them.
+4. **Listen for the radio** while they stream, then write `0002020103FCA200` to stop and
+   compare.
+
+| Live Expression | Expect |
+|---|---|
+| `g_link` | `requests` goes up with each write; `reporting` 1 and `reports_sent` climbing by 15 a second while streaming; `reports_dropped` 0. `rejected` goes up by one or so when a phone connects, because the module's own status text is not a message |
+| `g_uart3` | `line_errors` and `rx_lost` 0. `cycles_max` is the longest UART interrupt, estimated at under 400 cycles in the architecture document |
+| `g_audio` | Error counts still 0 |
+
 ## Differences from the instrument
 
 - Core at 64 MHz, caches off. Turning the data cache on needs a non-cacheable region for
@@ -93,7 +114,10 @@ To hear one input alone, turn the blend to its pickup and set the other entries 
 | `controls.h` | Background | What the pots do: ranges, tapers, blend law |
 | `mailbox.h` | Between | One-item handoff at block boundaries |
 | `analog_in` | Background | Pots and battery sense |
-| `main` | Background | Start-up, gains, meters, LED |
+| `main` | Background | Start-up, controls, meters, LED |
+| `uart3`, `ring.h` | Byte mover | The Bluetooth module's UART |
+| `link` | Background | Answers the app, sends reports |
+| `framing.h`, `interface.h` | Background | The message format, and the messages |
 | `interrupts.h` | — | Every interrupt priority |
 
 `i2c1`, `codec`, `audio_clock` and `sai4b` come from `adc_capture`; `i2s1` from `dac_sine`.

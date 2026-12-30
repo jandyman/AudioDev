@@ -8,6 +8,6 @@
 
 #include <stdint.h>
 
-constexpr uint32_t priority_byte_mover = 1;   // SysTick (and, later, the radio UART)
+constexpr uint32_t priority_byte_mover = 1;   // SysTick, the radio's UART
 constexpr uint32_t priority_audio      = 4;   // capture DMA: runs the audio processing
 constexpr uint32_t priority_deferred   = 15;  // PendSV: reserved, not used

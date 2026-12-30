@@ -30,6 +30,7 @@ for the STM32H750. Cross-project C++/Python conventions live in the AudioDev-roo
   each with its own hand-written Makefile pulling the platform from `../platform`.
 - `docs/audio_graph_architecture.md` — the framework reference (graph format, build, conventions).
 - `docs/firmware_execution_architecture.md` — interrupt levels, the background loop, and how they exchange data. Read before writing any firmware.
+- `docs/control_protocol.md` — how apps talk to the firmware: framing, messages, UUID rule.
 - **Hardware lives at the repo root**, not here: `../Onboard DSP Board HW/` — the
   custom PCB (discrete STM32H725RGV6 + dual TLV320ADC5140, 8-ch TDM) that this
   firmware targets. Read its `multichannel-audio-board-plan.md` (the master plan,

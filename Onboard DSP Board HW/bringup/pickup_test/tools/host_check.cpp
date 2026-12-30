@@ -1,17 +1,49 @@
 // host_check.cpp — runs the hardware-independent code on the computer
 //
-//   c++ -std=c++17 -Isrc tools/host_check.cpp src/pickup_mix.cpp -o /tmp/host_check
+//   c++ -std=c++17 -Isrc -o /tmp/host_check
+//       tools/host_check.cpp src/pickup_mix.cpp src/link.cpp       (one line)
 //   /tmp/host_check
 
 #include <cmath>
 #include <cstdio>
+#include <cstring>
 #include <initializer_list>
+#include <string>
+#include <vector>
 
 #include "controls.h"
+#include "framing.h"
+#include "link.h"
 #include "mailbox.h"
 #include "pickup_mix.h"
 
 static int failures = 0;
+
+// Stand-ins for the UART and the clock.
+static std::string to_board, from_board;
+static uint32_t now_ms = 0;
+uint32_t millis() { return now_ms; }
+bool uart3_read(uint8_t &byte) {
+  if (to_board.empty()) return false;
+  byte = (uint8_t)to_board[0];
+  to_board.erase(0, 1);
+  return true;
+}
+bool uart3_write(const uint8_t *data, uint32_t len) {
+  from_board.append((const char *)data, len);
+  return true;
+}
+static std::string frame(uint8_t id, std::string payload) {
+  uint8_t f[message_frame_max];
+  uint32_t n = message_encode(id, (const uint8_t *)payload.data(), payload.size(), f);
+  return std::string((char *)f, n);
+}
+static std::string hex(const std::string &s) {
+  std::string h;
+  char b[4];
+  for (unsigned char c : s) { snprintf(b, 4, "%02X", c); h += b; }
+  return h;
+}
 
 static void check(bool ok, const char *what) {
   printf("%s  %s\n", ok ? "ok  " : "FAIL", what);
@@ -129,6 +161,56 @@ int main() {
   mailbox<int> box;
   int v = 0;
   check(!box.take(v) && box.post(1) && !box.post(2) && box.take(v) && v == 1 && !box.take(v), "mailbox");
+  // ---- Framing and the app link
+  check(message_crc((const uint8_t *)"123456789", 9) == 0x29B1, "CRC check value");
+  bool round_trip = true;
+  unsigned seed = 1;
+  for (int n = 0; n < 20000; n++) {
+    uint8_t p[message_payload_max], f[message_frame_max];
+    uint32_t len = n % (message_payload_max + 1);
+    for (uint32_t i = 0; i < len; i++) { seed = seed * 1103515245 + 12345; p[i] = (n & 1) ? (seed >> 16) : ((seed >> 16) & 3 ? 0 : 255); }
+    uint32_t size = message_encode((uint8_t)n, p, len, f);
+    message_decoder d;
+    int got = 0;
+    for (uint32_t i = 0; i < size; i++) {
+      got += d.feed(f[i]);
+      if (i > 0 && i + 1 < size && f[i] == 0) round_trip = false;
+    }
+    round_trip = round_trip && got == 1 && d.id == (uint8_t)n && d.length == len && !memcmp(d.payload, p, len);
+    f[1 + seed % (size - 2)] ^= 1 + (seed >> 8) % 255;   // damage one byte
+    message_decoder e;
+    for (uint32_t i = 0; i < size; i++) round_trip = round_trip && !(e.feed(f[i]) && e.length == len && !memcmp(e.payload, p, len) && e.id == (uint8_t)n);
+  }
+  check(round_trip, "20,000 frames survive the round trip; damaged ones do not pass as good");
+  message_decoder junk;
+  bool any = false;
+  for (int i = 0; i < 100000; i++) { seed = seed * 1103515245 + 12345; any = junk.feed(seed >> 16) && junk.length > message_payload_max; }
+  check(!any, "random bytes are harmless");
+
+  to_board = "STA:connected\r\n" + frame(msg_identify, "");
+  link_poll();
+  check(from_board == frame(msg_identity, std::string((const char *)interface_uuid, 16)), "identify is answered, straight after the module's own text");
+  report r = {};
+  check(!link_reporting(), "no reports unless asked");
+  to_board = frame(msg_send_report, std::string("\x05\x00", 2));
+  link_poll();
+  now_ms = 4999; link_poll();
+  bool on = link_reporting();
+  now_ms = 5000; link_poll();
+  check(on && !link_reporting(), "reports stop when the time is up");
+  to_board = frame(msg_send_report, std::string("\x58\x02", 2)); link_poll();
+  on = link_reporting();
+  to_board = "STA:disconnect\r\n"; link_poll();
+  check(on && !link_reporting() && g_link.disconnects == 1, "and when the module reports a disconnect");
+  from_board.clear();
+  link_send_report(r); link_send_report(r);
+  check(from_board.size() <= 72 && from_board.size() >= 68, "report size on the wire");
+  printf("      for nRF Connect, written to FFF2:\n      identify             %s\n      reports for 600 s    %s\n      stop                 %s\n",
+         hex(frame(msg_identify, "")).c_str(), hex(frame(msg_send_report, std::string("\x58\x02", 2))).c_str(), hex(frame(msg_send_report, std::string(2, 0))).c_str());
+  printf("      answer to identify   %s\n", hex(frame(msg_identity, std::string((const char *)interface_uuid, 16))).c_str());
+  report ex = {7, 65535, 32768, 3000, {0, 1, 256, 1000, 2000, 30000, 65535, 5}, 12345, 0, 3890};
+  printf("      example report       %s\n", hex(frame(msg_report, std::string((const char *)&ex, sizeof(ex)))).c_str());
+
   printf("%d failure(s)\n", failures);
   return failures != 0;
 }

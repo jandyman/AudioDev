@@ -1,42 +1,29 @@
-12:45:23 **** Incremental Build of configuration Default for project pickup_test ****
+15:34:04 **** Incremental Build of configuration Default for project pickup_test ****
 make all 
+arm-none-eabi-gcc -mcpu=cortex-m7 -mthumb -mfpu=fpv5-d16 -mfloat-abi=hard -O2 -g3 -Wall -Wextra -Wshadow -Wundef -DSTM32H725xx -DHSE_VALUE=24000000 -Isrc -Icmsis/core -Icmsis/device -ffreestanding -nostdlib -nostartfiles -fno-common -fdata-sections -ffunction-sections -std=gnu11 -MMD -MP -c src/startup.c -o build/src/startup.o
+arm-none-eabi-g++ -mcpu=cortex-m7 -mthumb -mfpu=fpv5-d16 -mfloat-abi=hard -O2 -g3 -Wall -Wextra -Wshadow -Wundef -DSTM32H725xx -DHSE_VALUE=24000000 -Isrc -Icmsis/core -Icmsis/device -ffreestanding -nostdlib -nostartfiles -fno-common -fdata-sections -ffunction-sections -std=c++17 -fno-exceptions -fno-rtti -fno-use-cxa-atexit -fno-threadsafe-statics -Wno-register -MMD -MP -c src/audio_io.cpp -o build/src/audio_io.o
+arm-none-eabi-g++ -mcpu=cortex-m7 -mthumb -mfpu=fpv5-d16 -mfloat-abi=hard -O2 -g3 -Wall -Wextra -Wshadow -Wundef -DSTM32H725xx -DHSE_VALUE=24000000 -Isrc -Icmsis/core -Icmsis/device -ffreestanding -nostdlib -nostartfiles -fno-common -fdata-sections -ffunction-sections -std=c++17 -fno-exceptions -fno-rtti -fno-use-cxa-atexit -fno-threadsafe-statics -Wno-register -MMD -MP -c src/link.cpp -o build/src/link.o
 arm-none-eabi-g++ -mcpu=cortex-m7 -mthumb -mfpu=fpv5-d16 -mfloat-abi=hard -O2 -g3 -Wall -Wextra -Wshadow -Wundef -DSTM32H725xx -DHSE_VALUE=24000000 -Isrc -Icmsis/core -Icmsis/device -ffreestanding -nostdlib -nostartfiles -fno-common -fdata-sections -ffunction-sections -std=c++17 -fno-exceptions -fno-rtti -fno-use-cxa-atexit -fno-threadsafe-statics -Wno-register -MMD -MP -c src/main.cpp -o build/src/main.o
-arm-none-eabi-g++ -mcpu=cortex-m7 -mthumb -mfpu=fpv5-d16 -mfloat-abi=hard -O2 -g3 -Wall -Wextra -Wshadow -Wundef -DSTM32H725xx -DHSE_VALUE=24000000 -Isrc -Icmsis/core -Icmsis/device -ffreestanding -nostdlib -nostartfiles -fno-common -fdata-sections -ffunction-sections -std=c++17 -fno-exceptions -fno-rtti -fno-use-cxa-atexit -fno-threadsafe-statics -Wno-register -MMD -MP -c src/pickup_mix.cpp -o build/src/pickup_mix.o
-arm-none-eabi-g++    build/src/libc_min.o    build/src/startup.o  build/src/analog_in.o  build/src/audio_clock.o  build/src/audio_io.o  build/src/codec.o  build/src/i2c1.o  build/src/i2s1.o  build/src/main.o  build/src/pickup_mix.o  build/src/sai4b.o  build/src/timebase.o -mcpu=cortex-m7 -mthumb -mfpu=fpv5-d16 -mfloat-abi=hard -nostdlib -nostartfiles -T linker/stm32h725_flash.ld -Wl,--gc-sections -Wl,-Map=build/pickup_test.map -Wl,--print-memory-usage -lgcc -o build/pickup_test.elf
+arm-none-eabi-g++ -mcpu=cortex-m7 -mthumb -mfpu=fpv5-d16 -mfloat-abi=hard -O2 -g3 -Wall -Wextra -Wshadow -Wundef -DSTM32H725xx -DHSE_VALUE=24000000 -Isrc -Icmsis/core -Icmsis/device -ffreestanding -nostdlib -nostartfiles -fno-common -fdata-sections -ffunction-sections -std=c++17 -fno-exceptions -fno-rtti -fno-use-cxa-atexit -fno-threadsafe-statics -Wno-register -MMD -MP -c src/timebase.cpp -o build/src/timebase.o
+arm-none-eabi-g++ -mcpu=cortex-m7 -mthumb -mfpu=fpv5-d16 -mfloat-abi=hard -O2 -g3 -Wall -Wextra -Wshadow -Wundef -DSTM32H725xx -DHSE_VALUE=24000000 -Isrc -Icmsis/core -Icmsis/device -ffreestanding -nostdlib -nostartfiles -fno-common -fdata-sections -ffunction-sections -std=c++17 -fno-exceptions -fno-rtti -fno-use-cxa-atexit -fno-threadsafe-statics -Wno-register -MMD -MP -c src/uart3.cpp -o build/src/uart3.o
+arm-none-eabi-g++    build/src/libc_min.o    build/src/startup.o  build/src/analog_in.o  build/src/audio_clock.o  build/src/audio_io.o  build/src/codec.o  build/src/i2c1.o  build/src/i2s1.o  build/src/link.o  build/src/main.o  build/src/pickup_mix.o  build/src/sai4b.o  build/src/timebase.o  build/src/uart3.o -mcpu=cortex-m7 -mthumb -mfpu=fpv5-d16 -mfloat-abi=hard -nostdlib -nostartfiles -T linker/stm32h725_flash.ld -Wl,--gc-sections -Wl,-Map=build/pickup_test.map -Wl,--print-memory-usage -lgcc -o build/pickup_test.elf
 Memory region         Used Size  Region Size  %age Used
-           FLASH:        6128 B         1 MB      0.58%
-         DTCMRAM:        4504 B       128 KB      3.44%
+           FLASH:        8168 B         1 MB      0.78%
+         DTCMRAM:        5496 B       128 KB      4.19%
          AXISRAM:         512 B       128 KB      0.39%
            SRAM4:          2 KB        16 KB     12.50%
 arm-none-eabi-objcopy -O binary build/pickup_test.elf build/pickup_test.bin
 arm-none-eabi-objcopy -O ihex build/pickup_test.elf build/pickup_test.hex
 arm-none-eabi-size build/pickup_test.elf
    text	   data	    bss	    dec	    hex	filename
-   6088	     36	   7028	  13152	   3360	build/pickup_test.elf
-
-12:45:24 Build Finished. 0 errors, 0 warnings. (took 1s.83ms)
-
-12:45:31 **** Incremental Build of configuration Default for project pickup_test ****
+   8128	     36	   8016	  16180	   3f34	build/pickup_test.elf
+15:34:12 **** Incremental Build of configuration Default for project pickup_test ****
 make all 
 arm-none-eabi-size build/pickup_test.elf
    text	   data	    bss	    dec	    hex	filename
-   6088	     36	   7028	  13152	   3360	build/pickup_test.elf
-13:17:46 **** Incremental Build of configuration Default for project pickup_test ****
-make all 
-arm-none-eabi-g++ -mcpu=cortex-m7 -mthumb -mfpu=fpv5-d16 -mfloat-abi=hard -O2 -g3 -Wall -Wextra -Wshadow -Wundef -DSTM32H725xx -DHSE_VALUE=24000000 -Isrc -Icmsis/core -Icmsis/device -ffreestanding -nostdlib -nostartfiles -fno-common -fdata-sections -ffunction-sections -std=c++17 -fno-exceptions -fno-rtti -fno-use-cxa-atexit -fno-threadsafe-statics -Wno-register -MMD -MP -c src/main.cpp -o build/src/main.o
-arm-none-eabi-g++    build/src/libc_min.o    build/src/startup.o  build/src/analog_in.o  build/src/audio_clock.o  build/src/audio_io.o  build/src/codec.o  build/src/i2c1.o  build/src/i2s1.o  build/src/main.o  build/src/pickup_mix.o  build/src/sai4b.o  build/src/timebase.o -mcpu=cortex-m7 -mthumb -mfpu=fpv5-d16 -mfloat-abi=hard -nostdlib -nostartfiles -T linker/stm32h725_flash.ld -Wl,--gc-sections -Wl,-Map=build/pickup_test.map -Wl,--print-memory-usage -lgcc -o build/pickup_test.elf
-Memory region         Used Size  Region Size  %age Used
-           FLASH:        6128 B         1 MB      0.58%
-         DTCMRAM:        4504 B       128 KB      3.44%
-         AXISRAM:         512 B       128 KB      0.39%
-           SRAM4:          2 KB        16 KB     12.50%
-arm-none-eabi-objcopy -O binary build/pickup_test.elf build/pickup_test.bin
-arm-none-eabi-objcopy -O ihex build/pickup_test.elf build/pickup_test.hex
-arm-none-eabi-size build/pickup_test.elf
-   text	   data	    bss	    dec	    hex	filename
-   6088	     36	   7028	  13152	   3360	build/pickup_test.elf
-13:18:05 **** Incremental Build of configuration Default for project pickup_test ****
+   8128	     36	   8016	  16180	   3f34	build/pickup_test.elf
+15:40:31 **** Incremental Build of configuration Default for project pickup_test ****
 make all 
 arm-none-eabi-size build/pickup_test.elf
    text	   data	    bss	    dec	    hex	filename
-   6088	     36	   7028	  13152	   3360	build/pickup_test.elf
+   8128	     36	   8016	  16180	   3f34	build/pickup_test.elf

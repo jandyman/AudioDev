@@ -44,6 +44,7 @@ void SVC_Handler(void)        __attribute__((weak, alias("default_handler")));
 void DebugMon_Handler(void)   __attribute__((weak, alias("default_handler")));
 void PendSV_Handler(void)     __attribute__((weak, alias("default_handler")));
 void SysTick_Handler(void)    __attribute__((weak, alias("default_handler")));
+void USART3_IRQHandler(void)  __attribute__((weak, alias("default_handler")));
 void BDMA_Channel0_IRQHandler(void) __attribute__((weak, alias("default_handler")));
 
 __attribute__((section(".isr_vector"), used))
@@ -59,7 +60,9 @@ const vector_t g_vectors[16 + IRQ_COUNT] = {
   [12] = DebugMon_Handler,
   [14] = PendSV_Handler,
   [15] = SysTick_Handler,
-  [16 ... 16 + BDMA_Channel0_IRQn - 1] = default_handler,
+  [16 ... 16 + USART3_IRQn - 1] = default_handler,
+  [16 + USART3_IRQn] = USART3_IRQHandler,
+  [16 + USART3_IRQn + 1 ... 16 + BDMA_Channel0_IRQn - 1] = default_handler,
   [16 + BDMA_Channel0_IRQn] = BDMA_Channel0_IRQHandler,
   [16 + BDMA_Channel0_IRQn + 1 ... 16 + IRQ_COUNT - 1] = default_handler,
 };
