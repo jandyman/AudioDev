@@ -5,13 +5,33 @@ computer attached. It is also the first program built on
 `Python_STM32/docs/firmware_execution_architecture.md`, and the first to use continuous
 capture and playback by DMA and to read the control pots.
 
-**Status: not yet run on hardware.** The mixing logic passes
-`tools/host_check.cpp`. The compiled program has been run in an ARM emulator against
-simulated converters, DMA and pots, which checks logic, addresses and settings but not
-real timing.
+**Status:** capture, playback, pots and battery sense passed on hardware 2026-12-29, and
+in a bass with both pickups 2026-12-30: everything works and it is quiet (no Bluetooth
+traffic yet). **The blend and tone controls were added after that and have not been run on
+hardware.** They pass `tools/host_check.cpp`, and the compiled program matches the
+calculated output in an ARM emulator.
 
-It plays the sum of all eight pickup signals at unity. The control pots are read into
-memory but control nothing. The volume pot is analog and works as usual.
+## Controls
+
+**Control pot 1: blend.** Fully anticlockwise is the bridge pickup alone, fully
+clockwise the neck pickup alone. (The neck pickup is on the "Pickup 1" header, slots
+0–3; the bridge is on "Pickup 2", slots 4–7.) In the middle both are at 1.0, the plain sum. What the two pickups have
+in common keeps its level across the whole range.
+
+**Control pot 2: tone.** Moves the cutoff of a two-pole low-pass, the shape of a pickup's
+own resonance, from 1.5 kHz fully anticlockwise to 6 kHz fully clockwise. Equal turns are
+equal musical intervals, so the middle is 3 kHz. The resonant peak is 6 dB at every
+setting.
+
+"Cutoff" is the filter's resonant frequency. The top of the peak sits slightly below it:
+
+| Cutoff | Peak | At twice the cutoff |
+|---|---|---|
+| 1500 Hz | 1400 Hz | −10.5 dB |
+| 3000 Hz | 2800 Hz | −12.1 dB |
+| 6000 Hz | 5660 Hz | −21.7 dB (the 32 kHz sample rate steepens it) |
+
+The volume pot is analog and works as usual.
 
 **Status LED**
 
@@ -31,8 +51,8 @@ memory but control nothing. The volume pot is analog and works as usual.
 3. Turn each pot fully both ways and watch `g_status.pot_1` and `pot_2`. They should run
    from about 0 to about 1, **rising clockwise**. If one falls, the wiring differs from
    what AUD-8 describes.
-4. With a generator on one hot pin (DC offset ≈1.34 V, never 0 V), the tone should be
-   heard, and only that input's `in_peak` should rise. Repeat for each pin.
+4. With a generator on one hot pin (DC offset ≈1.34 V, never 0 V) and the blend in the
+   middle, the tone should be heard, and only that input's `in_peak` should rise. Repeat for each pin.
 
 ⚠ **Turn the volume down before pausing the program in the debugger.** Playback DMA keeps
 running while the core is stopped, so the last 2 ms of sound repeat as a loud buzz. Live
@@ -41,15 +61,18 @@ Expressions update while it runs, so pausing is not needed to read anything here
 The program stays in flash, so after that it runs from the battery with the debugger
 unplugged.
 
-To hear one input alone, set the other entries of `g_gain` to 0 in Live Expressions.
+To hear one input alone, turn the blend to its pickup and set the other entries of
+`g_gain` to 0 in Live Expressions.
 
 ## `g_status`
 
 | Field | Meaning |
 |---|---|
 | `at` | Start-up stage reached; `running` is normal |
-| `pot_1`, `pot_2` | Pot positions, 0 anticlockwise to 1 clockwise |
-| `in_peak[8]` | Highest level in the last 1/15 s, by slot; 1.0 is the converter's full scale. Measured before `g_gain` |
+| `pot_1`, `pot_2` | Pot positions, 0 anticlockwise to 1 clockwise, smoothed |
+| `blend` | 0 bridge alone, 1 neck alone |
+| `cutoff_hz` | Low-pass cutoff |
+| `in_peak[8]` | Highest level in the last 1/15 s, by slot; 1.0 is the converter's full scale. Measured before the blend and `g_gain` |
 | `out_peak` | Same for the output, before limiting |
 | `clipped` | Samples clipped since start |
 | `battery_sense` | Sense voltage as a fraction of the analog rail (see AUD-27 before trusting it at low battery) |
@@ -66,6 +89,8 @@ To hear one input alone, set the other entries of `g_gain` to 0 in Live Expressi
 |---|---|---|
 | `audio_io` | Audio | Capture and playback DMA, the audio interrupt |
 | `pickup_mix` | Audio | The processing; no hardware access |
+| `resonant_lowpass.h` | Audio | The tone filter |
+| `controls.h` | Background | What the pots do: ranges, tapers, blend law |
 | `mailbox.h` | Between | One-item handoff at block boundaries |
 | `analog_in` | Background | Pots and battery sense |
 | `main` | Background | Start-up, gains, meters, LED |

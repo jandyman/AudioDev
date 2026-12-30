@@ -161,4 +161,4 @@ on processor load.
 | Playback | I2S1 through DMA; same PLL as capture, so the two never drift | SAI1 through DMA1 |
 | Radio | USART3, 115200 baud | — |
 | Pots, battery sense | ADC1, three channels | — |
-| Status | First used by `Onboard DSP Board HW/bringup/pickup_test` (64 MHz core for now); not yet run on hardware | Predates this document; priorities and parameter handoff differ |
+| Status | First used by `Onboard DSP Board HW/bringup/pickup_test` (64 MHz core for now); running in a bass 2026-12-30 | Predates this document; priorities and parameter handoff differ |

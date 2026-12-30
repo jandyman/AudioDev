@@ -1,8 +1,8 @@
 // main.cpp — pickup listening test for the onboard DSP board (STM32H725RGV6)
 //
-// Plays the sum of all eight pickup signals through the DAC, with no computer
-// attached. The control pots are read but control nothing yet. It is the first program
-// built on Python_STM32/docs/firmware_execution_architecture.md:
+// Plays the two pickups through the DAC, with no computer attached. Control pot 1 blends
+// between them; control pot 2 moves the cutoff of a resonant low-pass (controls.h). It is
+// the first program built on Python_STM32/docs/firmware_execution_architecture.md:
 //
 //   Audio interrupt  — on_audio_block(): mix eight inputs to one output
 //   Background loop  — pots, gains, meters, LED; never waits
@@ -16,6 +16,7 @@
 #include "audio_clock.h"
 #include "audio_io.h"
 #include "codec.h"
+#include "controls.h"
 #include "i2c1.h"
 #include "mailbox.h"
 #include "pickup_mix.h"
@@ -35,6 +36,8 @@ struct test_status {
   stage at;
   float pot_1;           // 0 anticlockwise – 1 clockwise
   float pot_2;
+  float blend;           // 0 bridge alone – 1 neck alone
+  float cutoff_hz;
   float battery_sense;   // fraction of the analog rail
   float in_peak[8];      // latest 1/15 s, by TDM slot; 1.0 = converter full scale
   float out_peak;
@@ -43,7 +46,8 @@ struct test_status {
 
 volatile test_status g_status = {};
 
-// Gain of each input, by TDM slot; 1.0 = unity. Can be changed while running.
+// Gain of each input, by TDM slot, on top of the blend; 1.0 = unity. Can be changed
+// while running.
 volatile float g_gain[mix_inputs] = {1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f};
 
 namespace {
@@ -52,8 +56,8 @@ constexpr uint32_t led_pin   = 10;  // PB10
 constexpr uint32_t shdnz_pin = 6;   // PC6: both codecs' shutdown, active low
 constexpr uint32_t xsmt_pin  = 9;   // PC9: DAC mute, active low
 
-constexpr uint8_t addr_codec_a = 0x4E;  // "Pickup 1" header, slots 0–3
-constexpr uint8_t addr_codec_b = 0x4D;  // "Pickup 2" header, slots 4–7
+constexpr uint8_t addr_codec_a = 0x4E;  // neck, "Pickup 1" header, slots 0–3
+constexpr uint8_t addr_codec_b = 0x4D;  // bridge, "Pickup 2" header, slots 4–7
 constexpr uint8_t reg_page_cfg   = 0x00;
 constexpr uint8_t reg_sleep_cfg  = 0x02;
 constexpr uint8_t sleep_cfg_wake = 0x81;  // AREG_SELECT | SLEEP_ENZ
@@ -65,18 +69,19 @@ constexpr uint32_t pwr_supply_direct = PWR_CR3_SMPSEN;
 
 // ---- Audio interrupt ------------------------------------------------------------
 
+constexpr float sample_rate_hz       = 32000.0f;
 constexpr uint32_t blocks_per_report = 67;  // 1 ms each: about 15 reports a second
 
-mailbox<mix_gains> g_gains_box;    // background → audio
-mailbox<mix_levels> g_levels_box;  // audio → background
+mailbox<mix_settings> g_settings_box;  // background → audio
+mailbox<mix_levels> g_levels_box;      // audio → background
 pickup_mix g_mix;
 
 void on_audio_block(const int32_t *in, int32_t *out, uint32_t frames) {
-  static mix_gains gains;
+  static mix_settings settings;
   static uint32_t blocks = 0;
 
-  if (g_gains_box.take(gains)) {
-    g_mix.set_target(gains);
+  if (g_settings_box.take(settings)) {
+    g_mix.set_target(settings);
   }
   g_mix.process(in, out, frames);
 
@@ -188,18 +193,40 @@ void start_up() {
 
 // ---- Background -----------------------------------------------------------------
 
+// Silent until the pots have been read once: audio starts with every gain at 0.
 void update_controls() {
-  mix_gains gains;
-  for (uint32_t ch = 0; ch < mix_inputs; ch++) {
-    gains.gain[ch] = g_gain[ch];
-  }
-  g_gains_box.post(gains);  // if full, the next pass sends it
+  static float pot_1 = -1.0f;
+  static float pot_2 = 0.0f;
 
-  if (analog_in_ready()) {
-    g_status.pot_1         = analog_in_read(analog_pot_1);
-    g_status.pot_2         = analog_in_read(analog_pot_2);
-    g_status.battery_sense = analog_in_read(analog_battery);
+  if (!analog_in_ready()) {
+    return;
   }
+  constexpr float smoothing = 0.2f;  // per 10 ms: about 50 ms time constant
+  float raw_1 = analog_in_read(analog_pot_1);
+  float raw_2 = analog_in_read(analog_pot_2);
+  if (pot_1 < 0.0f) {                // first time
+    pot_1 = raw_1;
+    pot_2 = raw_2;
+  }
+  pot_1 += (raw_1 - pot_1) * smoothing;
+  pot_2 += (raw_2 - pot_2) * smoothing;
+
+  float blend       = pot_travel(pot_1);
+  float cutoff_hz   = cutoff_from_position(pot_travel(pot_2));
+  blend_gains sides = blend_from_position(blend);
+
+  mix_settings settings;
+  for (uint32_t ch = 0; ch < mix_inputs; ch++) {
+    settings.gain[ch] = g_gain[ch] * (ch < 4 ? sides.neck : sides.bridge);
+  }
+  settings.lowpass_g = lowpass_coefficient(cutoff_hz, sample_rate_hz);
+  g_settings_box.post(settings);     // if full, the next pass sends it
+
+  g_status.pot_1         = pot_1;
+  g_status.pot_2         = pot_2;
+  g_status.blend         = blend;
+  g_status.cutoff_hz     = cutoff_hz;
+  g_status.battery_sense = analog_in_read(analog_battery);
 }
 
 // Returns true if anything clipped since the last report.

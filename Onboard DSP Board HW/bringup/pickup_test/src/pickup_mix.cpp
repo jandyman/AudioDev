@@ -34,6 +34,9 @@ void pickup_mix::process(const int32_t *in, int32_t *out, uint32_t frames) {
     }
     in += mix_inputs;
 
+    lowpass_g_ += (target_.lowpass_g - lowpass_g_) * smoothing;
+    sum = lowpass_.process(sum, lowpass_g_);
+
     float level = magnitude(sum);
     if (level > levels_.out_peak) {
       levels_.out_peak = level;

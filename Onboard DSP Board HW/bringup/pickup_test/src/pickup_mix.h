@@ -1,4 +1,5 @@
-// pickup_mix.h — the audio processing: a gain per pickup signal, summed to one output
+// pickup_mix.h — the audio processing: a gain per pickup signal, summed, then the
+// resonant low-pass
 //
 // No hardware access, so it also builds natively (tools/host_check.cpp).
 
@@ -6,11 +7,14 @@
 
 #include <stdint.h>
 
+#include "resonant_lowpass.h"
+
 constexpr uint32_t mix_inputs = 8;
 
 // What the background sends to audio.
-struct mix_gains {
+struct mix_settings {
   float gain[mix_inputs];
+  float lowpass_g;          // from lowpass_coefficient()
 };
 
 // What audio sends to the background: the highest level since the last report,
@@ -24,7 +28,7 @@ struct mix_levels {
 
 class pickup_mix {
  public:
-  void set_target(const mix_gains &g) { target_ = g; }
+  void set_target(const mix_settings &s) { target_ = s; }
 
   // in: `frames` frames of mix_inputs interleaved 32-bit samples.
   // out: `frames` stereo frames, the same sample on both sides.
@@ -34,7 +38,9 @@ class pickup_mix {
   void clear_levels() { levels_ = {}; }
 
  private:
-  mix_gains target_{};
-  float gain_[mix_inputs] = {};  // moves smoothly toward target_: no clicks
+  mix_settings target_{};
+  float gain_[mix_inputs] = {};  // these two move smoothly toward target_: no clicks
+  float lowpass_g_ = 0.0f;
+  resonant_lowpass lowpass_;
   mix_levels levels_{};
 };

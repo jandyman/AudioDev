@@ -35,16 +35,15 @@ lives in `../bringup/` (one project per stage; its `README.md` lists them).
 | G3 clock tree | Passed | Crystal → PLL3 → 24.576 MHz exact, odd ÷25 accepted (1.000 ms tone period) |
 | G4 control bus | Passed | Both codecs answer at 0x4D/0x4E only; reads and writes verified (`adc_capture` step 1) |
 | G5 playback | Passed | `dac_sine`: 1 kHz tone at the output |
-| G6 capture | Passed, by polling | SAI4_B 8.192 MHz / 32 kHz; both codecs configured, `ASI_STS` 0x38; all eight slots captured, correct slot mapping (steps 2–5) |
-| G7 audio performance | Started | Channel 1: −270 µV offset, 14 µV RMS at 0 dB; ≈1 Vpp sine on one hot pin clean, no clipping (PG-A5) |
+| G6 capture | Passed | Continuous DMA capture to DMA playback 2026-12-29 (`pickup_test`). By polling before that: SAI4_B 8.192 MHz / 32 kHz; both codecs configured, `ASI_STS` 0x38; all eight slots captured, correct slot mapping (steps 2–5) |
+| G7 audio performance | Started | Channel 1: −270 µV offset, 14 µV RMS at 0 dB; ≈1 Vpp sine on one hot pin clean, no clipping (PG-A5). 2026-12-30: both pickups in a bass, by ear quiet, with no Bluetooth traffic |
 | G8 radio | Passed | 2026-12-27, `bt_uart`: the module answers AT commands from the MCU, and text written from a phone is echoed back over BLE. Still open: flow-control result (§8), and the noise floor with the radio transmitting |
 
 **Open after this pass:** the charger has not been exercised on this board (BU-P3; the
 same circuit worked on the string-preamp test board, and cells can be charged off-board
 meanwhile). Deferred by decision
 2026-12-27: not needed until later in the project, but check it before any respin, so
-that a charger fix goes into the same spin. Continuous capture by BDMA, the capture-to-DAC loopback and the control pots are
-written (`../bringup/pickup_test`, 2026-12-29) but not yet run on hardware. PG-A5's check at operating gain (9–12 dB) remains. FA-F6's position-file
+that a charger fix goes into the same spin. PG-A5's check at operating gain (9–12 dB) remains. FA-F6's position-file
 fix and AUD-38's document clean-up are for spin 2 and paperwork respectively. A cell of
 the 803040 size (≈1000 mAh) is on order; check its plug polarity against pin 1 positive.
 
