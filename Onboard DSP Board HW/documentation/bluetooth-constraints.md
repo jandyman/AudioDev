@@ -239,9 +239,9 @@ assembles it; (3) supply covers 3.3 V; (4) size and antenna interface;
    text-extractable) and check the as-drawn void against it, particularly how far
    past the first pad row the vendor wants copper cleared:
    <https://www.rcscomponents.kiev.ua/datasheets/e104-bt5032a+usermanual_en_v1_5.pdf>
-2. **Hardware flow control** — confirm the module's UART actually supports RTS/CTS.
-   Two MCU pins are committed to it; if the firmware doesn't use it, free them and
-   drop the pair.
+2. **Hardware flow control** — the manual (v1.5) documents RTS/CTS: `AT+HWFC=1`, off by
+   default. Still to be shown on the bench (`bringup/bt_uart`, request 2). Two MCU pins
+   are committed to it; if the firmware doesn't use it, free them and drop the pair.
 3. **Typical application circuit** — check what the manual specifies at VCC, against
    the no-local-cap decision in §5.
 4. **RSSI check** — Nordic dev board at the intended corner, battery in place (§3).

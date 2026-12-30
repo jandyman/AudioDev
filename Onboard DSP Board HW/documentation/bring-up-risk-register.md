@@ -37,12 +37,14 @@ lives in `../bringup/` (one project per stage; its `README.md` lists them).
 | G5 playback | Passed | `dac_sine`: 1 kHz tone at the output |
 | G6 capture | Passed, by polling | SAI4_B 8.192 MHz / 32 kHz; both codecs configured, `ASI_STS` 0x38; all eight slots captured, correct slot mapping (steps 2–5) |
 | G7 audio performance | Started | Channel 1: −270 µV offset, 14 µV RMS at 0 dB; ≈1 Vpp sine on one hot pin clean, no clipping (PG-A5) |
-| G8 radio | Not started | Deferred |
+| G8 radio | Passed | 2026-12-27, `bt_uart`: the module answers AT commands from the MCU, and text written from a phone is echoed back over BLE. Still open: flow-control result (§8), and the noise floor with the radio transmitting |
 
 **Open after this pass:** the charger has not been exercised on this board (BU-P3; the
 same circuit worked on the string-preamp test board, and cells can be charged off-board
-meanwhile). Continuous capture by BDMA, and the capture-to-DAC loopback, are firmware
-still to write. PG-A5's check at operating gain (9–12 dB) remains. FA-F6's position-file
+meanwhile). Deferred by decision
+2026-12-27: not needed until later in the project, but check it before any respin, so
+that a charger fix goes into the same spin. Continuous capture by BDMA, the capture-to-DAC loopback and the control pots are
+written (`../bringup/pickup_test`, 2026-12-29) but not yet run on hardware. PG-A5's check at operating gain (9–12 dB) remains. FA-F6's position-file
 fix and AUD-38's document clean-up are for spin 2 and paperwork respectively. A cell of
 the 803040 size (≈1000 mAh) is on order; check its plug polarity against pin 1 positive.
 
@@ -1020,9 +1022,9 @@ revisited after fab.
       how far past the first pad row copper must be cleared. Irreversible after fab.
 - [ ] **Add footprint filters to the module symbol** — it has none, so nothing can ever
       flag a wrong land pattern on this part.
-- [ ] Confirm the module firmware supports hardware flow control; two MCU pins are
-      committed on the assumption.
-- [ ] Verify the data and flow-control pairs are crossed, **pin by pin against the module
+- [ ] Confirm hardware flow control works. The manual (v1.5) documents it: `AT+HWFC=1`,
+      off by default. `bt_uart` request 2 tests all four wires on the bench.
+- [x] **Checked against the board file 2026-12-25:** the data and flow-control pairs are crossed, **pin by pin against the module
       pin table** — the net names describe the MCU end, so a straight-through error is
       invisible in the netlist and shorts two drivers together.
 - [ ] Confirm the no-local-capacitor decision against the vendor's typical application

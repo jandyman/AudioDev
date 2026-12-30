@@ -81,10 +81,8 @@ If the burst still matters after `-O3`:
 
 ## Next steps
 
-1. Diagnose & fix the `-O3` whole-image boot fault (bisect with temporary
-   per-file `-O3` to localize the TU, then root-cause — likely strict-aliasing in
-   generated/DSP code; first probe `-O2 -fno-strict-aliasing`). Required for ship
-   *and* honest measurement.
+1. ~~Diagnose & fix the `-O3` whole-image boot fault.~~ Fixed 2026-06-25 (commit
+   483f97c9): `-O3` had turned the hand-written `memset` into a call to itself.
 2. Re-measure peak + baseline at `-O3`, clock verified; quantify the gain vs `-Og`.
 3. Flesh out per-stage attribution (the `graph_compiler` probe), then decide the
    burst question on measured `-O3` numbers.

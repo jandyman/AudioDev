@@ -1,0 +1,8 @@
+18:46:02 **** Incremental Build of configuration Default for project pickup_test ****
+make all 
+arm-none-eabi-size build/pickup_test.elf
+   text	   data	    bss	    dec	    hex	filename
+   5560	     32	   6992	  12584	   3128	build/pickup_test.elf
+
+18:46:04 Build Finished. 0 errors, 0 warnings. (took 1s.130ms)
+

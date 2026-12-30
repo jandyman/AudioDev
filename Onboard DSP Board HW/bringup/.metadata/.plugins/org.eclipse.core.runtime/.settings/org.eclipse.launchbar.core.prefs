@@ -1,9 +1,10 @@
 LaunchTargetManager/org.eclipse.launchbar.core.launchTargetType.local,Local/arch=x86_64
 LaunchTargetManager/org.eclipse.launchbar.core.launchTargetType.local,Local/name=Local
 LaunchTargetManager/org.eclipse.launchbar.core.launchTargetType.local,Local/os=macosx
-configDescList=org.eclipse.cdt.dsf.gdb.gdbRemotedescriptorType\:dac_sine Default,org.eclipse.cdt.dsf.gdb.gdbRemotedescriptorType\:h725_blinky Default,org.eclipse.cdt.dsf.gdb.gdbRemotedescriptorType\:adc_capture Default
+configDescList=org.eclipse.cdt.dsf.gdb.gdbRemotedescriptorType\:dac_sine Default,org.eclipse.cdt.dsf.gdb.gdbRemotedescriptorType\:h725_blinky Default,org.eclipse.cdt.dsf.gdb.gdbRemotedescriptorType\:adc_capture Default,org.eclipse.cdt.dsf.gdb.gdbRemotedescriptorType\:bt_uart Default,org.eclipse.cdt.dsf.gdb.gdbRemotedescriptorType\:pickup_test Default
 eclipse.preferences.version=1
 org.eclipse.cdt.dsf.gdb.gdbRemotedescriptorType\:adc_capture\ Default/activeLaunchMode=debug
 org.eclipse.cdt.dsf.gdb.gdbRemotedescriptorType\:adc_capture\ Default/activeLaunchTarget=null\:---
+org.eclipse.cdt.dsf.gdb.gdbRemotedescriptorType\:bt_uart\ Default/activeLaunchMode=debug
 org.eclipse.cdt.dsf.gdb.gdbRemotedescriptorType\:dac_sine\ Default/activeLaunchMode=debug
 org.eclipse.cdt.dsf.gdb.gdbRemotedescriptorType\:dac_sine\ Default/activeLaunchTarget=null\:---

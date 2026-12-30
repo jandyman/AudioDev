@@ -13,10 +13,10 @@
 			<item value="/Users/andy/Documents/Developer/AudioDev/Onboard DSP Board HW/bringup/dac_sine"/>
 		</list>
 		<section name="SmartImportWizard.dialogBounds">
-			<item key="DIALOG_X_ORIGIN" value="85"/>
-			<item key="DIALOG_Y_ORIGIN" value="-28"/>
-			<item key="DIALOG_WIDTH" value="880"/>
-			<item key="DIALOG_HEIGHT" value="619"/>
+			<item key="DIALOG_X_ORIGIN" value="184"/>
+			<item key="DIALOG_Y_ORIGIN" value="155"/>
+			<item key="DIALOG_WIDTH" value="897"/>
+			<item key="DIALOG_HEIGHT" value="696"/>
 			<item key="DIALOG_FONT_NAME" value="1|.AppleSystemUIFont|11.0|0|COCOA|1|.AppleSystemUIFont"/>
 		</section>
 	</section>

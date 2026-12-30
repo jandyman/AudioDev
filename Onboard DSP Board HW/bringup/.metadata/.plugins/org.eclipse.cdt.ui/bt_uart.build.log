@@ -1,0 +1,8 @@
+19:29:09 **** Incremental Build of configuration Default for project bt_uart ****
+make all 
+arm-none-eabi-size build/bt_uart.elf
+   text	   data	    bss	    dec	    hex	filename
+   4728	      0	   5224	   9952	   26e0	build/bt_uart.elf
+
+19:29:09 Build Finished. 0 errors, 0 warnings. (took 194ms)
+

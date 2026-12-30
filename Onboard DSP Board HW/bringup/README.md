@@ -10,6 +10,8 @@ Existing Projects into Workspace.
 | `h725_blinky` | Debug access, startup code, SMPS-direct supply, HSE crystal (MCO1 test point), status LED | Passed 2026-12-22 |
 | `dac_sine` | PLL3 audio clock (24.576 MHz, odd ÷25), I2S1, PCM5102A output: a 1 kHz tone | Passed 2026-12-22 |
 | `adc_capture` | I2C to both TLV320ADC5140s, SAI4_B TDM clocks, codec configuration, capture of all eight channels by polling | Passed 2026-12-23 (steps 1–5) |
+| `bt_uart` | USART3 to the Bluetooth module: AT commands, 200-reply stress test, flow control, over-the-air echo | Passed 2026-12-27 (AT commands and phone-to-MCU echo; flow-control result not recorded) |
+| `pickup_test` | Continuous DMA capture to DMA playback, control pots read into memory; plays the sum of all pickup signals, untethered | Written 2026-12-29, not yet run on hardware |
 
 Results, open items and anything that needed rework are tracked in
 `../documentation/bring-up-risk-register.md` (§1 has the per-gate status).
