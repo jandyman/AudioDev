@@ -24,12 +24,12 @@ they are.)
 
 No RTOS, no heap. Interrupts are the only preemption.
 
-| Level | Priority | Runs | Rule |
-|---|---|---|---|
+| Level | Priority | Runs | Rule                                                                                   |
+|---|---|---|----------------------------------------------------------------------------------------|
 | Byte movers | Highest | UART receive and transmit, 1 ms tick | Move bytes or count, then return. No parsing, no floating point, never touch DSP state |
-| Audio | Middle | The whole DSP graph, once per block | Must finish within one block |
-| *(reserved)* | Lowest interrupt | PendSV | Unused; see Open items |
-| Background | None | Protocol, pots, filter design, LED | Never waits |
+| Audio | Middle | The whole DSP graph, once per block | Must finish within one block                                                           |
+| *(reserved)* | Lowest interrupt | PendSV | Unused; see Open items                                                                 |
+| Background | None | Protocol, pots, filter design, LED | Never blocks<br/>                                                                           |
 
 **Why byte movers sit above audio.** A UART byte must be collected before the hardware
 buffer overflows, but audio may run for most of a block. Letting a very short interrupt
@@ -115,7 +115,7 @@ needs to become a state machine before it is shared.
 |---|---|
 | **Bursty algorithms** | See below |
 | Pot and app controlling the same parameter | Which one wins, and whether a pot must first pass through the current value |
-| Platform / graph separation | Where the shared, board and application code live. Not needed for the pickup test |
+| Platform / graph separation | Where the shared, board and application code live. Next; see `onboard_bass_status.md` |
 
 ### Bursty algorithms
 

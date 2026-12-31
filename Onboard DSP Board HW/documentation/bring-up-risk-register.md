@@ -24,7 +24,8 @@ the per-section docs and their ⚠ checklists, which are inputs to this register
 
 ## 1. The gating chain
 
-**Spin 1 status, 2026-12-23 — bring-up of the signal path is complete.** Test firmware
+**Spin 1 status, 2026-12-30 — bring-up is complete except the charger; the board is
+working in a bass.** Firmware status and to-dos: `Python_STM32/docs/onboard_bass_status.md`. Test firmware
 lives in `../bringup/` (one project per stage; its `README.md` lists them).
 
 | Gate | Status | Evidence |
@@ -36,8 +37,8 @@ lives in `../bringup/` (one project per stage; its `README.md` lists them).
 | G4 control bus | Passed | Both codecs answer at 0x4D/0x4E only; reads and writes verified (`adc_capture` step 1) |
 | G5 playback | Passed | `dac_sine`: 1 kHz tone at the output |
 | G6 capture | Passed | Continuous DMA capture to DMA playback 2026-12-29 (`pickup_test`). By polling before that: SAI4_B 8.192 MHz / 32 kHz; both codecs configured, `ASI_STS` 0x38; all eight slots captured, correct slot mapping (steps 2–5) |
-| G7 audio performance | Started | Channel 1: −270 µV offset, 14 µV RMS at 0 dB; ≈1 Vpp sine on one hot pin clean, no clipping (PG-A5). 2026-12-30: both pickups in a bass, by ear quiet, with no Bluetooth traffic |
-| G8 radio | Passed | 2026-12-27, `bt_uart`: the module answers AT commands from the MCU, and text written from a phone is echoed back over BLE. Still open: flow-control result (§8), and the noise floor with the radio transmitting |
+| G7 audio performance | Started | Channel 1: −270 µV offset, 14 µV RMS at 0 dB; ≈1 Vpp sine on one hot pin clean, no clipping (PG-A5). 2026-12-30: both pickups in a bass, by ear quiet, with no Bluetooth traffic. The clip light comes on when digging in; by the gain figures that is the output, not the converter |
+| G8 radio | Passed | 2026-12-27, `bt_uart`: the module answers AT commands from the MCU, and text written from a phone is echoed back over BLE. 2026-12-30: live reports to an iPhone/iPad app. Still open: flow-control result (§8), and the noise floor with the radio transmitting |
 
 **Open after this pass:** the charger has not been exercised on this board (BU-P3; the
 same circuit worked on the string-preamp test board, and cells can be charged off-board

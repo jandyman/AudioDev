@@ -34,7 +34,6 @@ written R-n, which looked like resistor designators.
 | AUD-31 | MCU core-SMPS input decoupling is slightly outside the coverage rule in `layout-notes.md` §5.1: 100 nF at 3.0 mm (rule ≈2 mm), 4.7 µF at 6.0 mm (rule ≈5 mm) | No | Open — found 2026-11-11 | Move the pair closer if the AUD-12 rerouting frees space; otherwise accept |
 | AUD-16 | Bluetooth module land pattern not yet overlaid on the datasheet's mechanical drawing | No (recommended) | Pin table and outline verified | Overlay pad by pad |
 | AUD-17 | MCU exposed-pad size not verified against the package drawing | No (recommended) | Open | Compare land pattern to the VFQFPN68 drawing |
-| AUD-8 | Control pots: analog rail on terminal 1, ground on terminal 3 — wiper voltage falls as the knob turns clockwise | No | Open, unchanged | Swap the end terminals, or record the inversion in firmware; confirm against the physical part first |
 | AUD-11 | DAC internal-regulator decoupler is 2.2 µF; datasheet and design say 0.1 µF | No | Open, unchanged | Make the board match one of them on purpose |
 | AUD-18 | Charger drawn with a stand-in symbol (different manufacturer); "update symbol from library" would silently revert pin names | No | Copper correct | Copy the symbol into a project library under the TP4054 name |
 | AUD-19 | Library tables: footprint table uses absolute personal paths; all five symbol-table entries unused or broken (one in `~/Downloads`); the three custom symbol libraries in use resolve only through the global table; buck-boost and radio 3D models use absolute paths | No | Open | Project-local libraries with `${KIPRJMOD}` paths |
@@ -208,7 +207,7 @@ Nothing validates that pin 2 and pad 2 mean the same thing.
 | Charger, SOT-23-5 | ✓ Copper against the TP4054 table. Symbol: AUD-18. PROG 3.3 kΩ ≈ 300 mA (0.25 C on the planned 1200 mAh cell); ≈0.6 W worst case, thermal foldback acceptable |
 | Crystal, 4-pad | ✓ NDK 1612 (CL 8 pF) on the stock 1612 land pattern, an acceptable drop-in per `pin-allocation.md`. Diagonal pads 1/3 crystal, 2/4 ground |
 | MCU, QFN-68 | Exposed pad to ground (required). Pad size: AUD-17. Core supply: AUD-12 |
-| Potentiometers | Volume pot: hot end on terminal 3, switch on the battery line — clockwise-up. Control pots: AUD-8 |
+| Potentiometers | Volume pot: hot end on terminal 3, switch on the battery line — clockwise-up. Control pots: wired clockwise-down, inverted in firmware (AUD-8, closed) |
 | LED | Cathode to ground through 1 kΩ, anode from the MCU — 1.3 mA |
 
 ### Family 2 — every ratio and corner, computed
@@ -285,6 +284,7 @@ them at a stock model of the same body.
 | AUD-32 | Serial-data pull-down: two documents said populated, the board has it do-not-populate | 2026-11-17 | Decided: footprint only on spin 1 — the converters' internal bus keeper holds the line. `adc-netlist.md` §5 and `pin-allocation.md` §6 changed to match the board |
 | AUD-28 | `pin-allocation.md` and `decoupling-checklist.md` out of date against the board | 2026-11-11 | `pin-allocation.md`: control pot 1 moved to PB0, status LED to PB10, radio UART rows added (PB13/PB14/PC10/PC11) and the "pins do not exist" note corrected, address straps as built, pull-up and strap values, reset-net and crystal-footprint items closed. `decoupling-checklist.md`: every status re-checked against the board with measured distances. The one disagreement that was not purely documentation became AUD-32 |
 | AUD-37 | `adc-firmware-init.md` specified the superseded AC-coupled single-ended input and omitted the analog-regulator select bit | 2026-12-21 | Revised to the spin-1 DC-coupled differential input and re-checked field by field against SBAS892A: differential, DC-coupled, 10 kΩ, no quick-charge, MICBIAS off with no ordering constraint; new §3.0 wakes each device with P0_R2 = 0x81 (`AREG_SELECT` + `SLEEP_ENZ`); `TX_FILL` Hi-Z called out as a reset-default hazard; expected `ASI_STS` value (0x38) added; HPF corrected to 8 Hz at 32 kHz with a flat bring-up setting and the 0.5 Hz operating setting of `adc-netlist.md` §8; AGC/DRE noted as off by default; bench section now leads with PG-A5. `adc-netlist.md` §8 register bullets corrected to match; the rest of that document is AUD-38 |
+| AUD-8 | Control pots: analog rail on terminal 1, ground on terminal 3 — wiper voltage falls as the knob turns clockwise | 2026-12-30 | Inversion handled in firmware (`bringup/pickup_test`, `analog_in`), so both pots read upward clockwise; confirmed with the pots fitted. Swapping the end terminals on a later spin would need that line removed |
 
 ### Pass history
 

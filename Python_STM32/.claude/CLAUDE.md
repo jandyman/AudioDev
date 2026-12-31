@@ -29,6 +29,8 @@ for the STM32H750. Cross-project C++/Python conventions live in the AudioDev-roo
   tools in `platform/tools/`); `pitch_shifter/` and `eq/` are peer app projects,
   each with its own hand-written Makefile pulling the platform from `../platform`.
 - `docs/audio_graph_architecture.md` — the framework reference (graph format, build, conventions).
+- `docs/onboard_bass_status.md` — **start here for the onboard board**: what works, signal
+  levels, firmware to-do list.
 - `docs/firmware_execution_architecture.md` — interrupt levels, the background loop, and how they exchange data. Read before writing any firmware.
 - `docs/control_protocol.md` — how apps talk to the firmware: framing, messages, UUID rule.
 - **Hardware lives at the repo root**, not here: `../Onboard DSP Board HW/` — the
@@ -134,8 +136,9 @@ period-mean gate, commit 372ff79). Sustains are clean, attacks crisp.
 
 ## Next steps
 
-- **STM32 firmware port of the YIN-driven pitch shifter** (currently native-only)
-  — the immediate focus. `CHUNK_SIZE` becomes the real SAI/DMA audio block size
+- **Onboard bass:** see `docs/onboard_bass_status.md`. The board now runs in a bass; its
+  to-do list comes before the items below.
+- **STM32 firmware port of the YIN-driven pitch shifter** (currently native-only). `CHUNK_SIZE` becomes the real SAI/DMA audio block size
   (a compile-time choice); `lc.pitch_ratio` stays a runtime control. The DSP is
   identical across targets; expect work in the thin platform layer + wiring the
   generated graph into the platform render callback.

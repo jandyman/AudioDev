@@ -5,9 +5,8 @@ computer attached. It is also the first program built on
 `Python_STM32/docs/firmware_execution_architecture.md`, and the first to use continuous
 capture and playback by DMA and to read the control pots.
 
-**Status:** everything except the app link passed in a bass 2026-12-30: capture, playback,
-pots, battery sense, blend and tone. **The Bluetooth app link was added after that and has
-not been run on hardware.** It passes `tools/host_check.cpp` and works in an ARM emulator.
+**Status:** passed in a bass 2026-12-30: capture, playback, pots, battery sense, blend,
+tone, and the Bluetooth app link (tried with nRF Connect).
 
 ## Controls
 
@@ -81,7 +80,9 @@ Over Bluetooth, about 15 times a second while an app asks for it: pot positions,
 the level of all eight strings, output level, clipping and battery. The messages are in
 `Python_STM32/docs/control_protocol.md`.
 
-**Trying it with nRF Connect, before there is an app:**
+The app is `Python_STM32/apps/BassMonitor` (iPhone and iPad).
+
+**Trying it with nRF Connect instead:**
 
 1. Connect to `E104-BT5032A`, open service `FFF0` and subscribe to `FFF1`.
 2. Write these bytes to `FFF2` (as a byte array, not text): `000401D1F100`.

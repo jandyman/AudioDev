@@ -182,6 +182,10 @@ The shorted input appears at index 0 and nowhere else, so the slots are aligned.
 (0.97 Vpp). Peak ÷ RMS ≈ 1.41, a clean sine's crest factor: no clipping or compression
 at attack level. Channels 2–4 (open) unchanged.
 
+The step 5 capture of the same generator shows tones it should not contain: 734 Hz at
+−64 dB and 266 Hz at −73 dB, on the driven channel only. The 734 Hz tone is audible
+straight from the generator, so it is the generator's, not the board's.
+
 **What the input setup should give:**
 
 | Setup at the pickup connector | Expect |

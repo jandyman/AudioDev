@@ -47,7 +47,9 @@ Live work sits at the top level; older material is swept into two archive folder
   netlist/pin/power docs; `multichannel-audio-board-plan.md` is the master plan with
   **"Review gate (Claude)"** checkpoints. Read the plan before schematic/layout work.
   For an audit, start from `documentation/dsp-board-audit-risk-list.md` (method,
-  decided-not-risks, open items) and run **Check project** first.
+  decided-not-risks, open items) and run **Check project** first. The spin 1 board works
+  in a bass; for its firmware and app, start from
+  `Python_STM32/docs/onboard_bass_status.md`.
 - **kicad-tools/** - KiCad → JLCPCB workflow tools for any KiCad project: **Check
   project** (read-only: schematic vs board, JLCPCB BOM/CPL) and **Sync schematic**
   (copies the JLCPCB tool's BOM/position exclusions into the schematic before
