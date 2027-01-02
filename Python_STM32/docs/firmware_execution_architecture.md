@@ -97,7 +97,8 @@ A service has up to three layers:
 
 1. **Driver** (board): registers and pins. Returns neutral values: bytes, or a pot
    position from 0 to 1 that rises clockwise, whatever the wiring does.
-2. **Service** (shared): the protocol, smoothing, the parameter table.
+2. **Service** (shared by the applications on a board): the protocol, smoothing, the
+   parameter table.
 3. **Mapping** (application): *pot 1 controls gain*. The only part that knows what the
    program is for.
 
@@ -109,13 +110,24 @@ radio, with raw memory access staying RTT-only. Next to add (decided 2026-12-29)
 gain per string. The existing RTT parser waits for the rest of a message, up to 2 s, which breaks rule 4. It
 needs to become a state machine before it is shared.
 
+### Where the code lives
+
+| | |
+|---|---|
+| Drivers and services, onboard board | `firmware/onboard` |
+| Applications on it | `firmware/bass` |
+| Daisy Seed platform, and its applications | `firmware/platform`; `firmware/pitch_shifter`, `firmware/eq` |
+| Not tied to a board | Blocks, graphs, the graph compiler, the protocol definition |
+
+The two boards share no platform files (decided 2026-12-31). What is learned on one is
+carried to the other by hand.
+
 ## Open items
 
 | Item | Notes |
 |---|---|
 | **Bursty algorithms** | See below |
 | Pot and app controlling the same parameter | Which one wins, and whether a pot must first pass through the current value |
-| Platform / graph separation | Where the shared, board and application code live. Next; see `onboard_bass_status.md` |
 
 ### Bursty algorithms
 
@@ -152,4 +164,4 @@ on processor load.
 | Playback | I2S1 through DMA; same PLL as capture, so the two never drift | SAI1 through DMA1 |
 | Radio | USART3, 115200 baud | — |
 | Pots, battery sense | ADC1, three channels | — |
-| Status | First used by `Onboard DSP Board HW/bringup/pickup_test` (64 MHz core for now); running in a bass 2026-12-30 | Predates this document; priorities and parameter handoff differ |
+| Status | First used by `pickup_test`, running in a bass 2026-12-30; now `firmware/bass` (64 MHz core for now) | Predates this document; priorities and parameter handoff differ |

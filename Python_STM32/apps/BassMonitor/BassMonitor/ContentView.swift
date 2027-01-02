@@ -130,7 +130,7 @@ struct WaitingView: View {
     case .connecting, .identifying:
       return "Found the bass. Connecting…"
     case .noAnswer:
-      return "Connected to the Bluetooth module, but the firmware isn't answering. Check that pickup_test is running."
+      return "Connected to the Bluetooth module, but the firmware isn't answering. Check that the bass firmware is running."
     case .wrongInterface(let found):
       return "This app and the firmware are different versions.\n\nApp: \(Interface.uuid.uuidString)\nFirmware: \(found.uuidString)"
     case .live:

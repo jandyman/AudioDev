@@ -23,8 +23,12 @@ for the STM32H750. Cross-project C++/Python conventions live in the AudioDev-roo
   `docs/python_experimentation.md`.
 - `python/` — shared host tooling: `graph_compiler.py`, `graph_build.mk`,
   `faust.make`, `bindings/`, `lib/`, and the RTT hardware-test scripts.
-- `dsp_faust/`, `dsp_cpp/` — shared block libraries (promote here only on real reuse).
-- `firmware/` — STM32 firmware. `platform/` is the shared board-driver +
+- `dsp_faust/`, `dsp_cpp/` — the block library (promote on real reuse, or once
+  optimized and measured; rules in `docs/audio_graph_architecture.md`).
+- `firmware/` — STM32 firmware, two boards that share no platform files.
+  **Active: the onboard DSP board** — `onboard/` (start-up, drivers, services) and
+  `bass/` (the application); see their READMEs.
+  **Daisy Seed, frozen:** `platform/` is its board-driver +
   audio-graph-runner library layer (flat, no src/include split; host telemetry
   tools in `platform/tools/`); `pitch_shifter/` and `eq/` are peer app projects,
   each with its own hand-written Makefile pulling the platform from `../platform`.
@@ -106,7 +110,8 @@ Demos: `pitch_shifter_demo.py` (full pipeline + probe plots, saves WAV),
 ## Conventions (Python_STM32-specific)
 
 - A graph project is self-contained in `projects/<algo>/`; a block's default home
-  is that folder — promote to `dsp_faust/`/`dsp_cpp/` only on genuine reuse.
+  is that folder — promote to `dsp_faust/`/`dsp_cpp/` on genuine reuse, or once it
+  has been optimized and measured.
 - Every block exposes internal state as extra probe outputs so Python can tap any
   node (root CLAUDE.md "Signal node probing").
 - `audio-graph-python/` (a sibling of Python_STM32) is DEPRECATED reference code —

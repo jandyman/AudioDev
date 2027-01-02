@@ -1,5 +1,8 @@
 # pickup_test
 
+**Development has moved to `Python_STM32/firmware/bass`** (2026-12-31). This copy stays
+unchanged as the known-good version.
+
 Plays the pickups through the DAC so they can be heard in the instrument, with no
 computer attached. It is also the first program built on
 `Python_STM32/docs/firmware_execution_architecture.md`, and the first to use continuous

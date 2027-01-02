@@ -73,7 +73,11 @@ DSP logic is implemented in **C++ or Faust**. Faust is the implementation langua
 
 **One C++ source, two build targets.** The same C++ files compile for the embedded target (arm-none-eabi) and natively on macOS via pybind11. There is no separate desktop simulation — the code under test *is* the firmware code. Platform differences are confined to a thin platform header; DSP logic is identical across targets.
 
-**Static graph topology, generated at design time.** Pipelines are expressed as direct C++ function calls, not a runtime graph framework. Claude generates the connection code from a spec. This makes static graphs practical without the boilerplate cost that would otherwise force a dynamic system. Each algorithm gets freshly generated concrete code, not a reused framework.
+**Static graph topology, generated at design time.** Pipelines are expressed as direct C++ function calls, not a runtime graph framework. Claude writes the blocks and the `.graph` file; `Python_STM32/python/graph_compiler.py` generates the connection code. Never hand-write or directly generate the wiring. This makes static graphs practical without the boilerplate cost that would otherwise force a dynamic system.
+
+**Reuse what was expensive to prove; write the rest fresh.** Optimized and measured blocks, and blocks a second project uses, go in the block library (`dsp_cpp/`, `dsp_faust/`). See "Block library" in `Python_STM32/docs/audio_graph_architecture.md`.
+
+**Portable scalar C++, clear version first.** No CPU-specific intrinsics in blocks. Restructure a loop for speed only when an on-target measurement at `-O3` shows it matters. See "Optimization policy" in `Python_STM32/docs/profiling.md`.
 
 **Python is the test harness only.** Python drives pybind11-wrapped C++ blocks, generates input signals, collects outputs, and plots results. Do not implement DSP logic in Python.
 

@@ -2,7 +2,7 @@
 //
 //   0x00  COBS( id, payload…, CRC-16 low, CRC-16 high )  0x00
 //
-// The firmware's half is pickup_test/src/framing.h.
+// The firmware's half is firmware/onboard/framing.h.
 
 import Foundation
 

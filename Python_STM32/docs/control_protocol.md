@@ -5,7 +5,8 @@ the messages belong to one project and are identified by a UUID. The same frames
 meant to run over Bluetooth and over RTT (the debugger link). Only Bluetooth is
 implemented so far.
 
-**Status:** first version, 2026-12-30, in `Onboard DSP Board HW/bringup/pickup_test`.
+**Status:** first version, 2026-12-30. In `Python_STM32/firmware/bass`, and in
+`Onboard DSP Board HW/bringup/pickup_test`, where it was first used.
 
 ## Rules
 
@@ -49,9 +50,10 @@ implemented so far.
 These are the module's factory settings. `FFF3` is its configuration channel; leave it
 alone.
 
-## Interface: pickup_test
+## Interface: bass
 
-UUID `4C79F503-420A-479D-84FA-46E208599572`. Defined in `pickup_test/src/interface.h`.
+UUID `4C79F503-420A-479D-84FA-46E208599572`. Defined in `firmware/bass/src/interface.h`
+(`pickup_test` uses the same one).
 
 | ID | Name | Direction | Payload |
 |---|---|---|---|

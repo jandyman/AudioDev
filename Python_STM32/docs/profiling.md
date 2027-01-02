@@ -21,14 +21,58 @@ tractable, and none that compose across changes. So:
 - Capability is a **profile with cliffs** (e.g. the YIN burst), answered on demand
   as the design moves — not a single calibrated number.
 
-## Build configurations (not mixed-level)
+## Build configurations
 
-Two whole-image configs via the Makefile `OPT` override — never per-file `-O`
-mixing (that fights whole-program / Faust optimization):
+- **Ship / measure:** the whole image at `-O3 -g3`. This is what ships *and* what we
+  profile. It is the `OPT` set in `firmware/pitch_shifter/Makefile`; edit it there, not on
+  the command line. (`firmware/eq` and the onboard bring-up programs still use other levels.)
+- **Debug on the board:** keep the image at `-O3` and drop only the file being debugged to
+  `-Og`, so audio is more likely to meet its deadline. Add one line to the Makefile, as is
+  already done for `libstubs.cpp`; the last `-O` on the command line wins:
 
-- **Debug:** `-Og -g3` (default) — step the control/orchestration code.
-- **Ship / measure:** `-O3 -g3` (`make OPT='-O3 -g3'`) — what ships *and* what we
-  profile. Measuring at `-Og` would mislead planning; measure at ship level.
+  ```make
+  $(BUILDDIR)/ext/blocks/yin_detector.o: CXXFLAGS += -Og
+  ```
+
+  Never ship or measure a mixed build; remove the line afterwards.
+
+Each C++ block is its own file, so this works per block. Faust blocks are `#include`d by
+the generated header and take the flags of the file that includes it. GCC's per-function
+`__attribute__((optimize(...)))` is not used: its manual calls it a debugging aid, not for
+production, and Clang ignores it.
+
+Debug algorithms in the native build first. It is the same source.
+
+## Optimization policy
+
+1. **Write the clear version first**, in portable scalar C++.
+2. **Optimize only what on-target cycle counts at `-O3` show is too expensive.**
+3. **Then work in this order**, stopping when it is fast enough:
+   1. A cheaper algorithm.
+   2. Loop restructuring (below).
+   3. Memory placement: hot data and code in tightly coupled memory or cache.
+   4. CPU-specific code, last, behind a shared inline function with a portable fallback.
+4. **Keep the clear version as the reference** and test the fast one against it natively,
+   within a tolerance, since restructuring changes the rounding.
+5. **Put the result in the block library** with its measurements
+   (`audio_graph_architecture.md`, "Block library").
+
+For FIRs, biquads and similar standard loops, benchmark ARM's CMSIS-DSP before writing our
+own.
+
+**What loop restructuring means here.** The Cortex-M7 can start about one multiply-add per
+cycle, but each takes about three to finish. A single running sum waits on itself. Unrolling
+the loop with several partial sums avoids the wait. GCC does not do this for float sums,
+because it changes the rounding, so it has to be written that way.
+
+- **FIRs and other sums** gain directly.
+- **Biquads** gain little from unrolling, because each output depends on the last. Running
+  several strings through the same filter together fills the wait instead.
+- **Ring buffers:** avoid wrapping the index on every sample in a hot loop. Split the loop
+  at the wrap point, or keep the data contiguous.
+
+Neither YIN loop (decimator FIR, difference function) has been restructured yet; both are
+single running sums, and the difference function wraps two indices per sample.
 
 ## First numbers (baseline, `-Og`, pending clock verification)
 
@@ -71,8 +115,8 @@ If the burst still matters after `-O3`:
 - **Incremental YIN, sliced by sample-position** (preferred): spread the search
   over the next N samples of processing rather than per-48-sample-block. Keyed to
   sample count, native (one big chunk) and STM32 (48/block) run identical slices
-  at identical sample indices → bit-exact parity preserved (`rtt_verify` still
-  passes); only P-latency shifts a few ms (negligible vs the ~50 ms YIN settle).
+  at identical sample indices → results still appear at the same sample in both
+  builds, so `rtt_verify` remains usable (agreement is close, not bit-exact); only P-latency shifts a few ms (negligible vs the ~50 ms YIN settle).
   Single-context, no scheduler. Flattens 44% spike → ~25% flat.
 - **RTC scheduler / threading** (reserve): fully decouples the search but makes
   P-availability scheduler-latency-dependent, which breaks native parity unless

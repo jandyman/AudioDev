@@ -7,7 +7,7 @@ only; it cannot change anything yet.
 
 **Status:** works with the bass, 2026-12-30.
 
-Talks to `Onboard DSP Board HW/bringup/pickup_test`, interface
+Talks to `Python_STM32/firmware/bass` (and to `pickup_test`, its predecessor), interface
 `4C79F503-420A-479D-84FA-46E208599572`. The app refuses any other version. Protocol:
 `../../docs/control_protocol.md`.
 

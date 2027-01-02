@@ -5,6 +5,23 @@ project. The scope is broader than the folder name suggests: these ideas apply
 to any C++ DSP system that needs to run identically on embedded targets and on
 a host machine for offline testing.
 
+## Purpose
+
+The goal is to make developing and verifying a DSP algorithm fast. Three ideas work
+together:
+
+- **Develop on the Mac.** The algorithm runs natively, driven from Python, where a
+  change can be heard and plotted in seconds.
+- **Run the same source on the board.** Native and embedded builds compile the same block
+  source and the same generated graph, so an algorithm that works natively is very
+  likely to work on the board the first time.
+- **Have several ways to find the problem when it doesn't.** Any signal can be inspected
+  by name, a block can be built and tested on its own, and the same input can be run
+  through both builds and compared.
+
+A native run says nothing about cycle cost, memory placement, interrupts or converters.
+Those are checked on the board: see `profiling.md` and `firmware_execution_architecture.md`.
+
 ## Central Concepts
 
 DSP processing on the STM32 or other embedded targets is far more efficient if
@@ -29,6 +46,32 @@ change.
 - Any signal in the graph can be inspected from Python (host) or via RTT
   (target) by name, without restructuring the graph.
 - The DSP source for an algorithm is byte-identical across all run modes.
+- Blocks that were expensive to prove are kept in a library and reused. Code that is
+  cheap to verify is written fresh.
+
+## Portability and numerical equivalence
+
+Blocks are written in portable scalar C++ for GCC or Clang. Speed comes from the compiler
+and from how loops are written, not from CPU-specific intrinsics. (`__builtin_sinf` and
+similar are compiler builtins, available on any CPU.)
+
+An ARM Mac is a convenient host, not a requirement. Having ARM on both sides does not make
+intrinsics shareable: the Mac has NEON, which the Cortex-M7 lacks, and the M7 has packed
+integer instructions that 64-bit ARM lacks. The M7 has no floating-point SIMD at all, so
+for float audio its limit is a scalar FPU with fused multiply-add, which plain C++ can use
+well.
+
+If a block ever needs a CPU-specific instruction, it goes behind a shared inline function
+with a portable fallback. The block source stays identical.
+
+**Results agree closely but are not guaranteed bit-identical.** GCC and Clang fuse
+multiply-adds differently by default, and the two builds use different math libraries.
+Compare accordingly:
+
+| Kind of block | How to compare native with STM32 |
+|---|---|
+| Filters, gains, mixers, delays | Sample by sample, within a tolerance |
+| Blocks that make decisions (detectors, threshold picks, controllers) | By events and their timing. A last-bit difference can flip a comparison, after which the outputs differ although neither is wrong |
 
 ## Processing model
 
@@ -53,8 +96,10 @@ at a single sample rate.
 Three run modes share the same DSP code:
 
 1. **STM32 realtime** — codec ISR drives chunk-by-chunk processing.
-2. **STM32 offline** — input buffer in flash → run graph → dump output via RTT.
-   Slow but bit-exact to firmware behavior. Useful for verification.
+2. **STM32 offline** — the host sends audio over RTT one block at a time, the firmware
+   runs the graph and returns the output. Slower than realtime, but it is the firmware's
+   own compiled code. Used to compare against the native build
+   (`firmware/pitch_shifter/tools/rtt_verify.py`).
 3. **Native offline (pybind11)** — Python feeds NumPy arrays through, reads
    any buffer by name from the graph. The fast path for algorithm iteration.
 
@@ -85,7 +130,8 @@ A block is a plain C++ class.
 - All state in fixed-size member arrays. No allocation in `process()`.
 - Constructor allocates and initializes; `process()` is pure compute.
 - No awareness of platform (no `#ifdef STM32`, no calls into a `Platform::*`
-  namespace from inside DSP code).
+  namespace from inside DSP code). The one exception is `#ifndef BARE_METAL` around
+  host-only helpers such as parameter-name lists, never around DSP logic.
 
 Port names, types, and parameter declarations live in a `@block` marker comment
 at the top of the source file. The graph description references those names but
@@ -140,14 +186,49 @@ the `.graph` file — e.g. `pitch_shifter/pitch_detector.cpp`. The graph
 compiler always searches the graph file's own directory first, so no
 configuration is needed.
 
-**Shared blocks** (proven to be genuinely reused across multiple projects) live
-in a shared library (`dsp_cpp/`, `dsp_faust/`). Only promote to shared after
-real cross-project reuse is observed — never speculatively. The cost of
-regenerating "the same" block for two projects is lower than the cost of a
-shared dependency that almost-fits-both.
+**Shared blocks** live in the block library (`dsp_cpp/`, `dsp_faust/`), described next.
 
-Currently shared (genuinely generic): `biquad`, `eq_design`, `faust_minimal.h`,
-`faust_processor_wrapper.h`.
+## Block library
+
+Writing a block is cheap; proving one is not. Cycle counts on the board, tests against a
+reference and time in a real instrument cost the same however the code was written. So
+regenerate what is cheap to verify, and reuse what was expensive to prove.
+
+**What gets in.** A block that a second project actually uses, or one that has been
+optimized and measured. Never speculatively.
+
+**What comes with it:**
+
+- Its `@block` marker, so a graph can use it.
+- A short `.md` beside it.
+- For an optimized block, the clear version it was derived from, and a native test that
+  compares the two.
+- For an optimized block, its cycle count with the chip, compiler version, flags and
+  memory placement it was measured with. Re-measure when any of those change.
+
+**What stays out.** Options that serve only one project. A shared block stays plain:
+coefficients in, audio through. When a project needs something unusual, write a fresh
+block for it rather than adding a flag to the proven one; a shared dependency that
+almost fits both is worse than two blocks.
+
+**The block is the unit of reuse.** It has a name, appears in the graph, can be probed, and
+can be tested and timed alone. A proven FIR or biquad chain is a shared block with its
+loop written directly inside it.
+
+**Kernels are the exception.** A kernel is a plain inline function holding just an inner
+loop. It is needed only where a separate block cannot go:
+
+- Rate changes: the graph runs at one sample rate, so a decimating FIR must sit inside the
+  block that decimates.
+- Feedback loops: the graph is acyclic, so a filter in a feedback path is inside a block.
+- Work that is not a sample stream, such as YIN's difference function.
+
+Pull out a kernel when a second block needs the same loop internally. The shared block then
+calls it too, so there is only one optimized copy.
+
+**In the library now:** `yin_detector`, `biquad`, `eq_design`, `input_lpf`,
+`attack_detector`. `biquad` and `eq_design` predate these rules and have no `@block` marker,
+so a graph cannot use them yet. None has a recorded cycle count at `-O3`.
 
 ## Block discovery
 
@@ -189,6 +270,13 @@ connections.
 - **Call order is derived.** Humans describe connections; the compiler
   topologically sorts to derive the call order.
 - **Encapsulation.** You cannot reach inside an instantiated subgraph.
+
+## Who writes what
+
+Claude writes the blocks and the `.graph` files, and extends the compiler when it lacks
+something. The wiring code comes only from `graph_compiler.py`, never by hand or directly
+from Claude. The compiler gives the same output for the same input, rejects unconnected or
+doubly connected inputs, unknown blocks and cycles, and runs inside `make`.
 
 ## Graph description language
 
@@ -249,8 +337,8 @@ dependencies automatically. Shared host tooling lives in `python/`.
   Not used by the graph build.
 - `bindings/` — `faust_processor_wrapper.h`, `audio_support.h`, and
   `pybind_faust_module.cpp.template` (shared support, pulled in by include path).
-- `dsp_faust/`, `dsp_cpp/` — shared block libraries; promote a block here only
-  once it is genuinely reused (default home is the project folder).
+- `../dsp_faust/`, `../dsp_cpp/` — the block library (see "Block library"; a block's
+  default home is the project folder).
 
 ### Generated artifacts (per project, in `projects/<name>/build/`, git-ignored)
 
@@ -338,7 +426,8 @@ in its `@block` marker (name, default).
 ## What is still TBD
 
 - Hierarchical graphs (subgraph-as-block) — the description language supports
-  it syntactically but the compiler does not yet implement it.
+  it syntactically but the compiler does not yet implement it. Needed for one voice
+  repeated per string.
 - Buffer reuse optimizer pass — deferred until memory pressure requires it.
 - `(probe ...)` form — only needed alongside buffer reuse; deferred.
 - How the buffer directory is exposed on STM32 for RTT inspection — likely a

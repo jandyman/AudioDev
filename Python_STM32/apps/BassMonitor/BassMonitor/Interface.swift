@@ -1,6 +1,6 @@
-// Interface.swift — the messages exchanged with the pickup_test firmware
+// Interface.swift — the messages exchanged with the bass firmware
 //
-// Must match pickup_test/src/interface.h exactly. Any change there or here needs a new
+// Must match firmware/bass/src/interface.h exactly. Any change there or here needs a new
 // UUID in both (run `uuidgen` in Terminal).
 
 import Foundation

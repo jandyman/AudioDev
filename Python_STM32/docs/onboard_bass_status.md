@@ -6,22 +6,24 @@ it in place; don't append dated sections. Hardware to-dos stay in
 `Onboard DSP Board HW/documentation/dsp-board-audit-risk-list.md`.
 
 **As of 2026-12-31:** the spin 1 board is in a bass with both pickups and everything built
-so far works. The next step is to take stock and set a firm foundation before moving the
-code out of the bring-up folder.
+so far works. The firmware has been copied out of bring-up unchanged, to `firmware/onboard` and
+`firmware/bass`, and still has to be confirmed on the board. After that its processing
+becomes a compiled graph.
 
 ## What exists
 
 | Piece | Where |
 |---|---|
-| Firmware: capture, playback, blend, tone filter, pots, battery sense, Bluetooth reports | `Onboard DSP Board HW/bringup/pickup_test` |
+| Firmware: capture, playback, blend, tone filter, pots, battery sense, Bluetooth reports | `Python_STM32/firmware/bass` (application), `Python_STM32/firmware/onboard` (board and services) |
+| Known-good version of the same firmware | `Onboard DSP Board HW/bringup/pickup_test` |
 | iPhone and iPad app: string meters, output, pots, cutoff, battery | `Python_STM32/apps/BassMonitor` |
 | How the firmware divides its time, and services | `firmware_execution_architecture.md` |
 | How apps and firmware talk; the UUID rule | `control_protocol.md` |
 | DSP graphs and the compiler | `audio_graph_architecture.md` |
 | Per-string program plan, written before the board existed | `per_string_roadmap.md` |
 
-`pickup_test` does not use the graph compiler or `firmware/platform`, which is still
-written for the Daisy Seed.
+The firmware does not use the graph compiler yet. `firmware/platform` is for the Daisy Seed
+and stays separate: the two boards share no platform files (decided 2026-12-31).
 
 ## Signal levels
 
@@ -50,14 +52,14 @@ written for the Daisy Seed.
 | Item | Notes |
 |---|---|
 | **Output clips when digging in** | Clip light seen 2026-12-30. Expected from the table above; not yet confirmed that no string meter goes above about −1 dB at the time, which would mean the converter. `g_status.out_peak` says by how much. Suggested: 6–9 dB out of the mix |
-| **Move out of bring-up** | Decide what is shared, what belongs to the board and what to the application, and bring the graph compiler in. `firmware/platform` needs the same split |
+| **Confirm `firmware/bass` in the instrument** | Same behavior as `pickup_test`, with the app. Not yet run on the board |
+| **Processing as a compiled graph** | In `projects/bass`: build natively, compare with `pickup_mix`, then use it in `firmware/bass`. The mailbox stays; meters move to the graph runner |
 | **Core at 400 MHz, caches on** | Everything so far runs at 64 MHz. The two DMA buffers need a non-cacheable region |
 | **CPU budget for four voices** | No cycle counts at `-O3` are recorded. The only figures are `-Og`, one voice, 48 kHz, Daisy (`profiling.md`) |
 | **Voice as a reusable subgraph** | The graph format allows it; the compiler does not implement it yet |
-| Radio noise under traffic | Not recorded. Quiet by ear with no Bluetooth traffic; listen with the app connected, then not |
 | Set a gain per string from the app | The firmware already has the gains (`g_gain`). Needs a new message, so a new UUID in both halves |
 | Pot and app controlling the same parameter | Which wins, and whether a pot must first pass through the current value |
-| High-pass at 0.5 Hz | `pickup_test` uses the converter's built-in 8 Hz |
+| High-pass at 0.5 Hz | The firmware uses the converter's built-in 8 Hz |
 | Low-battery reading | Wrong below about 3.4 V until the internal reference is read too (AUD-27) |
 | Same protocol over RTT | The old RTT parser waits for bytes; it needs the new decoder |
 | Bursty algorithms | Direction agreed, deferred until something needs it (`firmware_execution_architecture.md`) |
@@ -66,6 +68,8 @@ written for the Daisy Seed.
 
 - **Halting in the debugger is loud.** Playback DMA keeps repeating the last 2 ms. Turn the
   volume down first, or use Live Expressions without halting.
+- **No radio noise heard** in the bass with the app connected and reports streaming
+  (2026-12-30, by ear; not measured).
 - **One Bluetooth connection at a time.** A connected phone or nRF Connect hides the board
   from the app.
 - **A plucked string's transient shows briefly on its neighbours' meters.** The meters
